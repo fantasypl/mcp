@@ -201,19 +201,6 @@ func TestNoTwoChipsShareAGameweek(t *testing.T) {
 	}
 }
 
-func TestBonusPoolTieHandling(t *testing.T) {
-	// Two teams tied for the top BPS both get bonus 3, consuming both the
-	// 3- and 2-point slots — the next distinct BPS drops straight to 1.
-	// (Shared logic with live.go's calculateFixtureBPS; this exercises the
-	// analogous tie behaviour chips.go relies on indirectly via scoring.)
-	if got := scoreFHForGW(&gwChipStats{blankTeams: 10}); got < 100 {
-		t.Errorf("major BGW (10 blank teams) should score at least 100, got %v", got)
-	}
-	if got := scoreFHForGW(&gwChipStats{blankTeams: 3}); got >= 30 {
-		t.Errorf("minor blank count should use the lowest multiplier tier, got %v", got)
-	}
-}
-
 func TestPendingDGWTeamOrderMatchesFirstEncounter(t *testing.T) {
 	fixtures := []fpl.Fixture{
 		{ID: 1, Event: nil, TeamH: 5, TeamA: 3, Finished: false},

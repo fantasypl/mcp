@@ -15,11 +15,88 @@
   ],
   "recommendations": [
     {
+      "chip": "Free Hit",
+      "chip_code": "freehit",
+      "recommended_gameweek": 5,
+      "confidence_score": 54.9,
+      "reasoning": "2 teams have confirmed DGW. 2 teams likely to have DGW. a one-week squad projects about 54.9 more points than your best XI this gameweek (budget not applied, so an upper bound).",
+      "gw_details": {
+        "dgw_teams": 2,
+        "predicted_dgw_teams": 2,
+        "blank_teams": 0,
+        "fixture_count": 11,
+        "avg_fdr": 3
+      },
+      "chip_score": 54.9,
+      "next_best_gameweek": 2,
+      "next_best_score": 23.7,
+      "gap_to_next": 31.2,
+      "margin_over_next_pct": 56.8,
+      "confidence": "high",
+      "candidates": [
+        {
+          "gameweek": 5,
+          "chip_score": 54.9,
+          "factors": {
+            "fixture_count": 11,
+            "dgw_teams": 2,
+            "predicted_dgw_teams": 2,
+            "blank_teams": 0,
+            "avg_fdr": 3
+          }
+        },
+        {
+          "gameweek": 2,
+          "chip_score": 23.7,
+          "factors": {
+            "fixture_count": 10,
+            "dgw_teams": 0,
+            "predicted_dgw_teams": 2,
+            "blank_teams": 0,
+            "avg_fdr": 3
+          }
+        },
+        {
+          "gameweek": 3,
+          "chip_score": 23.7,
+          "factors": {
+            "fixture_count": 10,
+            "dgw_teams": 0,
+            "predicted_dgw_teams": 2,
+            "blank_teams": 0,
+            "avg_fdr": 3
+          }
+        },
+        {
+          "gameweek": 4,
+          "chip_score": 23.7,
+          "factors": {
+            "fixture_count": 10,
+            "dgw_teams": 0,
+            "predicted_dgw_teams": 2,
+            "blank_teams": 0,
+            "avg_fdr": 3
+          }
+        },
+        {
+          "gameweek": 6,
+          "chip_score": 23.7,
+          "factors": {
+            "fixture_count": 9,
+            "dgw_teams": 0,
+            "predicted_dgw_teams": 2,
+            "blank_teams": 2,
+            "avg_fdr": 3
+          }
+        }
+      ]
+    },
+    {
       "chip": "Wildcard",
       "chip_code": "wildcard",
-      "recommended_gameweek": 4,
-      "confidence_score": 79.4,
-      "reasoning": "Wildcard→Bench Boost combo: rebuild squad and bench for GW5 mega DGW (2 confirmed + 2 predicted DGW teams). 1 injured/doubtful (J.Timber).",
+      "recommended_gameweek": 7,
+      "confidence_score": 74.4,
+      "reasoning": "Wildcard→Bench Boost combo: rebuild squad and bench for GW8 mega DGW (0 confirmed + 3 predicted DGW teams). 1 injured/doubtful (J.Timber).",
       "squad_issues": {
         "poor_form_tough_fixtures": [],
         "injured_or_doubtful": [
@@ -32,27 +109,38 @@
         "fixture_count": 10,
         "avg_fdr": 3
       },
-      "chip_score": 79.4,
-      "next_best_gameweek": 3,
+      "chip_score": 74.4,
+      "next_best_gameweek": 6,
       "next_best_score": 34.4,
-      "gap_to_next": 45,
-      "margin_over_next_pct": 56.7,
+      "gap_to_next": 40,
+      "margin_over_next_pct": 53.8,
       "confidence": "high",
       "candidates": [
         {
-          "gameweek": 4,
-          "chip_score": 79.4,
+          "gameweek": 7,
+          "chip_score": 74.4,
           "factors": {
             "fixture_count": 10,
             "dgw_teams": 0,
             "predicted_dgw_teams": 2,
-            "blank_teams": 0,
+            "blank_teams": 1,
             "avg_fdr": 3
           }
         },
         {
-          "gameweek": 3,
+          "gameweek": 6,
           "chip_score": 34.4,
+          "factors": {
+            "fixture_count": 9,
+            "dgw_teams": 0,
+            "predicted_dgw_teams": 2,
+            "blank_teams": 2,
+            "avg_fdr": 3
+          }
+        },
+        {
+          "gameweek": 4,
+          "chip_score": 24.4,
           "factors": {
             "fixture_count": 10,
             "dgw_teams": 0,
@@ -73,24 +161,13 @@
           }
         },
         {
-          "gameweek": 6,
-          "chip_score": 9.4,
-          "factors": {
-            "fixture_count": 9,
-            "dgw_teams": 0,
-            "predicted_dgw_teams": 2,
-            "blank_teams": 2,
-            "avg_fdr": 3
-          }
-        },
-        {
-          "gameweek": 7,
+          "gameweek": 3,
           "chip_score": 9.4,
           "factors": {
             "fixture_count": 10,
             "dgw_teams": 0,
             "predicted_dgw_teams": 2,
-            "blank_teams": 1,
+            "blank_teams": 0,
             "avg_fdr": 3
           }
         }
@@ -99,21 +176,21 @@
     {
       "chip": "Bench Boost",
       "chip_code": "bboost",
-      "recommended_gameweek": 5,
-      "confidence_score": 44.5,
-      "reasoning": "2 teams have confirmed DGW. 2 teams have potential DGW (postponed fixtures pending rescheduling). 11 fixtures scheduled. avg FDR 3.0. use Wildcard in GW4 to rebuild bench specifically for this DGW.",
+      "recommended_gameweek": 8,
+      "confidence_score": 31,
+      "reasoning": "3 teams have potential DGW (postponed fixtures pending rescheduling). avg FDR 3.0. use Wildcard in GW7 to rebuild bench specifically for this DGW.",
       "gw_details": {
-        "dgw_teams": 2,
-        "predicted_dgw_teams": 2,
-        "fixture_count": 11,
+        "dgw_teams": 0,
+        "predicted_dgw_teams": 3,
+        "fixture_count": 10,
         "avg_fdr": 3
       },
-      "chip_score": 44.5,
-      "next_best_gameweek": 8,
-      "next_best_score": 31,
-      "gap_to_next": 13.5,
-      "margin_over_next_pct": 30.3,
-      "confidence": "high",
+      "chip_score": 31,
+      "next_best_gameweek": 5,
+      "next_best_score": 44.5,
+      "gap_to_next": -13.5,
+      "margin_over_next_pct": -43.5,
+      "confidence": "low",
       "candidates": [
         {
           "gameweek": 5,
@@ -180,84 +257,8 @@
             "bench_fixtures": 4
           }
         }
-      ]
-    },
-    {
-      "chip": "Free Hit",
-      "chip_code": "freehit",
-      "recommended_gameweek": 6,
-      "confidence_score": 12.2,
-      "reasoning": "2 teams have no fixture (blank GW). 2 teams likely to have DGW.",
-      "gw_details": {
-        "dgw_teams": 0,
-        "predicted_dgw_teams": 2,
-        "blank_teams": 2,
-        "fixture_count": 9,
-        "avg_fdr": 3
-      },
-      "chip_score": 12.2,
-      "next_best_gameweek": 5,
-      "next_best_score": 12.2,
-      "gap_to_next": 0,
-      "margin_over_next_pct": 0,
-      "confidence": "low",
-      "candidates": [
-        {
-          "gameweek": 5,
-          "chip_score": 12.2,
-          "factors": {
-            "fixture_count": 11,
-            "dgw_teams": 2,
-            "predicted_dgw_teams": 2,
-            "blank_teams": 0,
-            "avg_fdr": 3
-          }
-        },
-        {
-          "gameweek": 6,
-          "chip_score": 12.2,
-          "factors": {
-            "fixture_count": 9,
-            "dgw_teams": 0,
-            "predicted_dgw_teams": 2,
-            "blank_teams": 2,
-            "avg_fdr": 3
-          }
-        },
-        {
-          "gameweek": 7,
-          "chip_score": 9.2,
-          "factors": {
-            "fixture_count": 10,
-            "dgw_teams": 0,
-            "predicted_dgw_teams": 2,
-            "blank_teams": 1,
-            "avg_fdr": 3
-          }
-        },
-        {
-          "gameweek": 8,
-          "chip_score": 8.2,
-          "factors": {
-            "fixture_count": 10,
-            "dgw_teams": 0,
-            "predicted_dgw_teams": 3,
-            "blank_teams": 0,
-            "avg_fdr": 3
-          }
-        },
-        {
-          "gameweek": 2,
-          "chip_score": 6.2,
-          "factors": {
-            "fixture_count": 10,
-            "dgw_teams": 0,
-            "predicted_dgw_teams": 2,
-            "blank_teams": 0,
-            "avg_fdr": 3
-          }
-        }
-      ]
+      ],
+      "confidence_note": "This chip's own best gameweek is GW5 (44.5). The plan uses GW8 because another chip scores more in GW5, and two chips can't share a gameweek."
     }
   ],
   "pending_dgws": {
@@ -334,6 +335,36 @@
       "premierleague.com: failed to fetch"
     ]
   },
+  "use_or_lose": {
+    "deadline_gameweek": 19,
+    "gameweeks_left": 18,
+    "chips_left": [
+      "Wildcard",
+      "Bench Boost",
+      "Free Hit"
+    ]
+  },
+  "schedule": [
+    {
+      "gameweek": 5,
+      "chip": "Free Hit",
+      "chip_code": "freehit",
+      "chip_score": 54.9
+    },
+    {
+      "gameweek": 7,
+      "chip": "Wildcard",
+      "chip_code": "wildcard",
+      "chip_score": 74.4
+    },
+    {
+      "gameweek": 8,
+      "chip": "Bench Boost",
+      "chip_code": "bboost",
+      "chip_score": 31
+    }
+  ],
+  "schedule_basis": "Joint schedule: every remaining chip gets its own gameweek in the scan window (one chip per gameweek, first-half chips by GW19). Because each chip's chip_score has its own units, the schedule maximises the sum of each chip's score as a share of that chip's own best gameweek, so no chip's larger numbers decide the others' weeks. Wildcard is scored against the weeks the schedule gives Bench Boost and Free Hit, so a Wildcard-then-Bench-Boost pairing is kept together.",
   "confidence_scale": "chip_score is in each chip's own units (Bench Boost, Triple Captain, Free Hit and Wildcard are scored by different formulas), so compare it only between gameweeks for the same chip, never across chips. confidence is comparable across chips: it is the recommended gameweek's margin over the same chip's next-best gameweek, as a share of its score (margin_over_next_pct), labelled high at 25% or more, medium at 10% or more, and low below that. It says how clear-cut the choice of gameweek is, not how likely the chip is to pay off. confidence_score is deprecated and equals chip_score.",
   "season_outlook": []
 }
