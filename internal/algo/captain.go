@@ -21,10 +21,16 @@ import (
 
 // TeamFixture is one fixture from a team's perspective.
 type TeamFixture struct {
-	FDR      float64
+	FDR      float64 // blended difficulty (see blendFDR), 1-5
 	IsHome   bool
 	Opponent int
+	RawFDR   int // FPL's own 1-5 difficulty for this fixture
 }
+
+// fdrBasis is the fdr_basis note on every output that shows fixture
+// difficulty, so a raw and a blended number are never mistaken for one
+// another (tool bug 10).
+const fdrBasis = "fdr_raw is FPL's own fixture difficulty, an integer from 1 (easiest) to 5. fdr (fdr_blended in pick_xi) is this server's blended difficulty: 40% of FPL's rating plus 60% of the opponent's FPL strength rescaled to 1-5. It runs on a narrower range than fdr_raw, so the same fixture can read 3 raw and about 2 blended. fixture_outlook blends against the opponent's attack (for defenders); captain, hub and transfer fields blend against the opponent's defence (for attackers)."
 
 // buildFixtureMap indexes each team's upcoming fixtures by team ID.
 //
@@ -50,8 +56,8 @@ func buildFixtureMap(fixtures []fpl.Fixture, gameweek int, teams map[int]*fpl.Te
 			awayFDR = blendFDR(awayFDR, strengthOr(teams[f.TeamH], func(t *fpl.Team) int { return t.StrengthDefenceHome }))
 		}
 
-		out[f.TeamH] = append(out[f.TeamH], TeamFixture{FDR: homeFDR, IsHome: true, Opponent: f.TeamA})
-		out[f.TeamA] = append(out[f.TeamA], TeamFixture{FDR: awayFDR, IsHome: false, Opponent: f.TeamH})
+		out[f.TeamH] = append(out[f.TeamH], TeamFixture{FDR: homeFDR, IsHome: true, Opponent: f.TeamA, RawFDR: f.TeamHDifficulty})
+		out[f.TeamA] = append(out[f.TeamA], TeamFixture{FDR: awayFDR, IsHome: false, Opponent: f.TeamH, RawFDR: f.TeamADifficulty})
 	}
 	return out
 }

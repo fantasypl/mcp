@@ -75,8 +75,14 @@ func TestTransferROISummary(t *testing.T) {
 	if s.TotalHitCost != 12 || s.Hits != 3 || s.TotalNetGain != 157 {
 		t.Errorf("summary = hits %d costing %d, net gain %d; want 3, 12, 157", s.Hits, s.TotalHitCost, s.TotalNetGain)
 	}
-	if s.HitsReversedWithin5GW != 3 {
-		t.Errorf("hits reversed within 5 gameweeks = %d, want 3", s.HitsReversedWithin5GW)
+	// Tool bug 13: all three hit signings were sold at the GW9 Wildcard,
+	// which is a free rebuild, not reversing a hit. They are counted
+	// separately.
+	if s.HitsReversedWithin5GW != 0 {
+		t.Errorf("hits reversed within 5 gameweeks = %d, want 0 (every sale was at the Wildcard)", s.HitsReversedWithin5GW)
+	}
+	if s.HitsSoldByWildcard != 3 {
+		t.Errorf("hits sold by wildcard = %d, want 3", s.HitsSoldByWildcard)
 	}
 
 	// Per gameweek, which doesn't depend on which transfer took the hit.

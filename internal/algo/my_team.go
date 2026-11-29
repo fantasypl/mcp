@@ -131,12 +131,42 @@ type MyTeamPick struct {
 
 // MyTeamTransferState is the transfer budget for the next deadline.
 // FreeTransfers is nil when transfers are unlimited (Wildcard or Free Hit).
+//
+// FPL's own transfers object has cost, the price of each extra transfer
+// (4), and status, the mode ("cost", or "unlimited" on a chip). Neither is
+// what the manager owes, so both are derived here (tool bug 19).
 type MyTeamTransferState struct {
-	FreeTransfers  *int   `json:"free_transfers"`
-	Unlimited      bool   `json:"unlimited"`
-	Made           int    `json:"made"`
-	PointsCost     int    `json:"points_cost"`
+	FreeTransfers *int `json:"free_transfers"`
+	Unlimited     bool `json:"unlimited"`
+	Made          int  `json:"made"`
+	// PointsCost is the hit the pending transfers will cost at the
+	// deadline: every transfer beyond the free ones, at HitPrice each.
+	PointsCost int `json:"points_cost"`
+	// HitPrice is the points cost of each extra transfer.
+	HitPrice int `json:"hit_price"`
+	// NextTransferIs is "free" while free transfers remain, "cost" when
+	// the next one takes a hit, and "unlimited" on a Wildcard or Free Hit.
 	NextTransferIs string `json:"next_transfer_is"`
+}
+
+// myTeamTransferState derives what the manager owes from FPL's transfers
+// object.
+func myTeamTransferState(t fpl.MyTeamTransfers) MyTeamTransferState {
+	price := t.Cost
+	if price <= 0 {
+		price = pointsPerHit
+	}
+	out := MyTeamTransferState{FreeTransfers: t.Limit, Unlimited: t.Limit == nil, Made: t.Made, HitPrice: price}
+	if t.Limit == nil {
+		out.NextTransferIs = "unlimited"
+		return out
+	}
+	out.PointsCost = max(0, t.Made-*t.Limit) * price
+	out.NextTransferIs = "free"
+	if t.Made >= *t.Limit {
+		out.NextTransferIs = "cost"
+	}
+	return out
 }
 
 // TransferLegPair is one pending transfer.
@@ -219,14 +249,7 @@ func (e *Engine) MyTeam(ctx context.Context) (any, error) {
 	res.SquadSellingValueM = float64(selling) / 10
 	res.TotalBudgetM = float64(selling+mt.Transfers.Bank) / 10
 
-	t := mt.Transfers
-	res.Transfers = MyTeamTransferState{
-		FreeTransfers:  t.Limit,
-		Unlimited:      t.Limit == nil,
-		Made:           t.Made,
-		PointsCost:     t.Cost,
-		NextTransferIs: t.Status,
-	}
+	res.Transfers = myTeamTransferState(mt.Transfers)
 
 	for _, ch := range mt.Chips {
 		played := ch.PlayedByEntry

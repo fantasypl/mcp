@@ -38,8 +38,9 @@ type ManagerHubResult struct {
 	SquadValid            bool                 `json:"squad_valid"`
 	NumStarters           int                  `json:"num_starters"`
 	NumBench              int                  `json:"num_bench"`
-	Squad                 []HubSquadEntry      `json:"squad"`                  // the manager's own picks; slots 12-15 are their real bench order
-	SuggestedBenchOrder   []HubBenchEntry      `json:"suggested_bench_order"`  // bench re-ordered by projected_points; never alters Squad
+	Squad                 []HubSquadEntry      `json:"squad"`                 // the manager's own picks; slots 12-15 are their real bench order
+	SuggestedBenchOrder   []HubBenchEntry      `json:"suggested_bench_order"` // bench re-ordered by projected_points; never alters Squad
+	FDRBasis              string               `json:"fdr_basis"`
 	ProjectedPointsBasis  string               `json:"projected_points_basis"` // what projected_points measures; see projection_next.go
 	SquadHealth           HubSquadHealth       `json:"squad_health"`
 	CaptainRecommendation []CaptainPick        `json:"captain_recommendation"`
@@ -121,7 +122,8 @@ type HubSquadEntry struct {
 	IsViceCaptain   bool     `json:"is_vice_captain"`
 	Opponent        string   `json:"opponent"`
 	Venue           string   `json:"venue"`
-	FDR             *float64 `json:"fdr"`
+	FDR             *float64 `json:"fdr"`     // blended, see fdr_basis
+	FDRRaw          *int     `json:"fdr_raw"` // FPL's own 1-5
 	CaptainScore    float64  `json:"captain_score"`
 	Status          string   `json:"status"`
 	Minutes         int      `json:"minutes"`
@@ -342,6 +344,7 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 
 		var opponentStr, venue string
 		var fdr *float64
+		var fdrRaw *int
 		if len(playerFixtures) > 0 {
 			parts := make([]string, 0, len(playerFixtures))
 			for _, f := range playerFixtures {
@@ -359,6 +362,8 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 			}
 			first := playerFixtures[0].FDR
 			fdr = &first
+			raw := playerFixtures[0].RawFDR
+			fdrRaw = &raw
 		} else {
 			opponentStr = "?"
 			venue = "?"
@@ -378,7 +383,7 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 			ProjectedPoints: projectNextGameweek(p, nextGWWindow[p.Team], gamesPlayed[p.Team]),
 			TotalPoints:     p.TotalPoints, ICTIndex: p.ICTIndex.Float(),
 			IsCaptain: pick.IsCaptain, IsViceCaptain: pick.IsViceCaptain,
-			Opponent: opponentStr, Venue: venue, FDR: fdr, CaptainScore: captainScore,
+			Opponent: opponentStr, Venue: venue, FDR: fdr, FDRRaw: fdrRaw, CaptainScore: captainScore,
 			Status: status, Minutes: p.Minutes, SelectedByPct: p.SelectedByPercent.Float(),
 		})
 	}
@@ -519,7 +524,7 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 			ChipsRemaining: mgrStatus.ChipsRemaining, HalfSeason: halfSeason,
 		},
 		SquadSize: len(squad), SquadValid: numStarters == 11, NumStarters: numStarters, NumBench: len(squad) - numStarters,
-		Squad: squad, SuggestedBenchOrder: suggestBenchOrder(squad), ProjectedPointsBasis: nextGameweekProjectionBasis,
+		Squad: squad, SuggestedBenchOrder: suggestBenchOrder(squad), FDRBasis: fdrBasis, ProjectedPointsBasis: nextGameweekProjectionBasis,
 		SquadHealth: HubSquadHealth{
 			InjuredOrDoubtful: injured, PoorFormStarters: poorForm, ToughFixturesThisGW: toughFixtures,
 		},

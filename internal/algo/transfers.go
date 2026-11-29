@@ -40,6 +40,7 @@ type TransferSuggestionsResult struct {
 	SquadSize           int                  `json:"squad_size"`
 	SquadOverview       []SquadOverviewEntry `json:"squad_overview"`
 	PriceRiskNote       string               `json:"price_risk_note,omitempty"` // explains price_risk; set only when a player carries one
+	FDRBasis            string               `json:"fdr_basis"`
 	// LeagueOwnershipBasis explains league_ownership; set only when leagues
 	// are saved.
 	LeagueOwnershipBasis string `json:"league_ownership_basis,omitempty"`
@@ -96,9 +97,13 @@ type TransferInOption struct {
 // actually stores: fdr and venue on the fixture map's own team-ID terms, not
 // resolved to short names.
 type FixtureLite struct {
-	FDR      float64 `json:"fdr"`
-	IsHome   bool    `json:"is_home"`
-	Opponent int     `json:"opponent"`
+	FDR    float64 `json:"fdr"`     // blended, see fdr_basis
+	FDRRaw int     `json:"fdr_raw"` // FPL's own 1-5
+	IsHome bool    `json:"is_home"`
+	// Opponent is the opponent's short name. It used to be the team ID,
+	// which now lives in OpponentID (tool bug 11).
+	Opponent   string `json:"opponent"`
+	OpponentID int    `json:"opponent_id"`
 }
 
 type SquadOverviewEntry struct {
@@ -415,7 +420,7 @@ func (e *Engine) TransferSuggestionsIncluding(ctx context.Context, teamID, freeT
 				PPG:          p.PointsPerGame.Float(),
 				ValueScore:   score,
 				CaptainScore: Round(e.scorePlayer(p, pf), 1),
-				Fixture:      fixtureLiteOf(firstFixture(pf)),
+				Fixture:      fixtureLiteOf(firstFixture(pf), teams),
 				PriceRisk:    priceRiskFor(p, priceRisks),
 			})
 		}
@@ -483,14 +488,15 @@ func (e *Engine) TransferSuggestionsIncluding(ctx context.Context, teamID, freeT
 		TransferSuggestions: suggestions,
 		SquadSize:           len(squadOverview),
 		SquadOverview:       squadOverview,
+		FDRBasis:            fdrBasis,
 	}, nil
 }
 
-func fixtureLiteOf(f *TeamFixture) *FixtureLite {
+func fixtureLiteOf(f *TeamFixture, teams map[int]*fpl.Team) *FixtureLite {
 	if f == nil {
 		return nil
 	}
-	return &FixtureLite{FDR: f.FDR, IsHome: f.IsHome, Opponent: f.Opponent}
+	return &FixtureLite{FDR: f.FDR, FDRRaw: f.RawFDR, IsHome: f.IsHome, Opponent: shortName(teams[f.Opponent]), OpponentID: f.Opponent}
 }
 
 func nonEmptyOr(s, def string) string {

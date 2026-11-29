@@ -1,776 +1,837 @@
 {
   "current_gameweek": 1,
-  "gameweeks_ahead": 3,
-  "num_players_to_target": 10,
-  "players_to_target": [
-    {
-      "cost": 12.0,
-      "form": 7.8,
-      "name": "B.Fernandes",
-      "points_per_game": 6.7,
-      "position": "MID",
-      "selected_by_pct": 48.8,
-      "team": "MUN",
-      "team_full_name": "Man Utd"
-    },
-    {
-      "cost": 6.5,
-      "form": 6.8,
-      "name": "Anderson",
-      "points_per_game": 4.7,
-      "position": "MID",
-      "selected_by_pct": 12.0,
-      "team": "MCI",
-      "team_full_name": "Man City"
-    },
-    {
-      "cost": 7.0,
-      "form": 6.5,
-      "name": "Szoboszlai",
-      "points_per_game": 4.4,
-      "position": "MID",
-      "selected_by_pct": 48.1,
-      "team": "LIV",
-      "team_full_name": "Liverpool"
-    },
-    {
-      "cost": 6.0,
-      "form": 6.2,
-      "name": "E.Le F\u00e9e",
-      "points_per_game": 4.1,
-      "position": "MID",
-      "selected_by_pct": 10.8,
-      "team": "SUN",
-      "team_full_name": "Sunderland"
-    },
-    {
-      "cost": 6.5,
-      "form": 6.0,
-      "name": "O.Dango",
-      "points_per_game": 4.2,
-      "position": "MID",
-      "selected_by_pct": 1.4,
-      "team": "BRE",
-      "team_full_name": "Brentford"
-    },
-    {
-      "cost": 7.5,
-      "form": 6.0,
-      "name": "Doku",
-      "points_per_game": 4.0,
-      "position": "MID",
-      "selected_by_pct": 6.4,
-      "team": "MCI",
-      "team_full_name": "Man City"
-    },
-    {
-      "cost": 6.0,
-      "form": 5.2,
-      "name": "Dorgu",
-      "points_per_game": 3.7,
-      "position": "MID",
-      "selected_by_pct": 2.0,
-      "team": "MUN",
-      "team_full_name": "Man Utd"
-    },
-    {
-      "cost": 5.5,
-      "form": 5.0,
-      "name": "Mainoo",
-      "points_per_game": 2.6,
-      "position": "MID",
-      "selected_by_pct": 1.3,
-      "team": "MUN",
-      "team_full_name": "Man Utd"
-    },
-    {
-      "cost": 8.0,
-      "form": 4.8,
-      "name": "Mbeumo",
-      "points_per_game": 4.5,
-      "position": "MID",
-      "selected_by_pct": 13.7,
-      "team": "MUN",
-      "team_full_name": "Man Utd"
-    },
-    {
-      "cost": 5.5,
-      "form": 4.5,
-      "name": "Lewis-Potter",
-      "points_per_game": 3.2,
-      "position": "MID",
-      "selected_by_pct": 0.5,
-      "team": "BRE",
-      "team_full_name": "Brentford"
-    }
-  ],
-  "position_filter": "MID",
   "start_gameweek": 1,
+  "gameweeks_ahead": 3,
   "target_gameweeks": [
     1,
     2,
     3
   ],
+  "position_filter": "MID",
   "teams_by_difficulty": [
     {
-      "adjusted_difficulty": 1.47,
-      "avg_difficulty": 1.46,
-      "fixture_count": 3,
-      "fixture_variance": 0.06,
-      "fixtures": [
-        {
-          "fdr": 1.4,
-          "gameweek": 1,
-          "opponent": "HUL",
-          "venue": "A",
-          "weighted_fdr": 1.4
-        },
-        {
-          "fdr": 1.4,
-          "gameweek": 2,
-          "opponent": "IPS",
-          "venue": "H",
-          "weighted_fdr": 1.19
-        },
-        {
-          "fdr": 1.8,
-          "gameweek": 3,
-          "opponent": "EVE",
-          "venue": "A",
-          "weighted_fdr": 1.8
-        }
-      ],
-      "rank": 1,
-      "team": "MUN",
       "team_id": 16,
-      "team_name": "Man Utd"
-    },
-    {
-      "adjusted_difficulty": 1.47,
+      "team": "MUN",
+      "team_name": "Man Utd",
       "avg_difficulty": 1.46,
-      "fixture_count": 3,
       "fixture_variance": 0.06,
+      "adjusted_difficulty": 1.47,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.4,
           "gameweek": 1,
-          "opponent": "IPS",
+          "opponent": "HUL",
           "venue": "A",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.4
         },
         {
-          "fdr": 1.4,
           "gameweek": 2,
-          "opponent": "FUL",
+          "opponent": "IPS",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         },
         {
-          "fdr": 1.8,
           "gameweek": 3,
-          "opponent": "BRE",
+          "opponent": "EVE",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         }
       ],
-      "rank": 2,
-      "team": "SUN",
+      "rank": 1
+    },
+    {
       "team_id": 20,
-      "team_name": "Sunderland"
-    },
-    {
-      "adjusted_difficulty": 1.52,
-      "avg_difficulty": 1.51,
-      "fixture_count": 3,
+      "team": "SUN",
+      "team_name": "Sunderland",
+      "avg_difficulty": 1.46,
       "fixture_variance": 0.06,
+      "adjusted_difficulty": 1.47,
+      "fixture_count": 3,
       "fixtures": [
         {
+          "gameweek": 1,
+          "opponent": "IPS",
+          "venue": "A",
+          "fdr": 1.4,
+          "fdr_raw": 2,
+          "weighted_fdr": 1.4
+        },
+        {
+          "gameweek": 2,
+          "opponent": "FUL",
+          "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
+          "weighted_fdr": 1.19
+        },
+        {
+          "gameweek": 3,
+          "opponent": "BRE",
+          "venue": "A",
           "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.8
+        }
+      ],
+      "rank": 2
+    },
+    {
+      "team_id": 4,
+      "team": "BRE",
+      "team_name": "Brentford",
+      "avg_difficulty": 1.51,
+      "fixture_variance": 0.06,
+      "adjusted_difficulty": 1.52,
+      "fixture_count": 3,
+      "fixtures": [
+        {
           "gameweek": 1,
           "opponent": "TOT",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "LEE",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.4,
           "gameweek": 3,
           "opponent": "SUN",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         }
       ],
-      "rank": 3,
-      "team": "BRE",
-      "team_id": 4,
-      "team_name": "Brentford"
+      "rank": 3
     },
     {
-      "adjusted_difficulty": 1.52,
+      "team_id": 15,
+      "team": "MCI",
+      "team_name": "Man City",
       "avg_difficulty": 1.51,
-      "fixture_count": 3,
       "fixture_variance": 0.06,
+      "adjusted_difficulty": 1.52,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
           "opponent": "BOU",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "CRY",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.4,
           "gameweek": 3,
           "opponent": "COV",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         }
       ],
-      "rank": 4,
-      "team": "MCI",
-      "team_id": 15,
-      "team_name": "Man City"
+      "rank": 4
     },
     {
-      "adjusted_difficulty": 1.58,
+      "team_id": 14,
+      "team": "LIV",
+      "team_name": "Liverpool",
       "avg_difficulty": 1.58,
-      "fixture_count": 3,
       "fixture_variance": 0.03,
+      "adjusted_difficulty": 1.58,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
           "opponent": "NEW",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "NFO",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         },
         {
-          "fdr": 1.4,
           "gameweek": 3,
           "opponent": "IPS",
           "venue": "A",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.4
         }
       ],
-      "rank": 5,
-      "team": "LIV",
-      "team_id": 14,
-      "team_name": "Liverpool"
+      "rank": 5
     },
     {
-      "adjusted_difficulty": 1.61,
-      "avg_difficulty": 1.6,
-      "fixture_count": 3,
-      "fixture_variance": 0.04,
-      "fixtures": [
-        {
-          "fdr": 2.2,
-          "gameweek": 1,
-          "opponent": "MUN",
-          "venue": "H",
-          "weighted_fdr": 1.87
-        },
-        {
-          "fdr": 1.4,
-          "gameweek": 2,
-          "opponent": "COV",
-          "venue": "A",
-          "weighted_fdr": 1.4
-        },
-        {
-          "fdr": 1.8,
-          "gameweek": 3,
-          "opponent": "AVL",
-          "venue": "H",
-          "weighted_fdr": 1.53
-        }
-      ],
-      "rank": 6,
-      "team": "HUL",
       "team_id": 11,
-      "team_name": "Hull City"
-    },
-    {
-      "adjusted_difficulty": 1.61,
+      "team": "HUL",
+      "team_name": "Hull City",
       "avg_difficulty": 1.6,
-      "fixture_count": 3,
-      "fixture_variance": 0.08,
-      "fixtures": [
-        {
-          "fdr": 1.8,
-          "gameweek": 1,
-          "opponent": "BRE",
-          "venue": "A",
-          "weighted_fdr": 1.8
-        },
-        {
-          "fdr": 1.4,
-          "gameweek": 2,
-          "opponent": "NEW",
-          "venue": "H",
-          "weighted_fdr": 1.19
-        },
-        {
-          "fdr": 1.8,
-          "gameweek": 3,
-          "opponent": "NFO",
-          "venue": "A",
-          "weighted_fdr": 1.8
-        }
-      ],
-      "rank": 7,
-      "team": "TOT",
-      "team_id": 19,
-      "team_name": "Spurs"
-    },
-    {
-      "adjusted_difficulty": 1.67,
-      "avg_difficulty": 1.64,
-      "fixture_count": 3,
-      "fixture_variance": 0.18,
-      "fixtures": [
-        {
-          "fdr": 1.8,
-          "gameweek": 1,
-          "opponent": "AVL",
-          "venue": "H",
-          "weighted_fdr": 1.53
-        },
-        {
-          "fdr": 2.2,
-          "gameweek": 2,
-          "opponent": "CHE",
-          "venue": "A",
-          "weighted_fdr": 2.2
-        },
-        {
-          "fdr": 1.4,
-          "gameweek": 3,
-          "opponent": "LEE",
-          "venue": "H",
-          "weighted_fdr": 1.19
-        }
-      ],
-      "rank": 8,
-      "team": "BHA",
-      "team_id": 5,
-      "team_name": "Brighton"
-    },
-    {
-      "adjusted_difficulty": 1.67,
-      "avg_difficulty": 1.64,
-      "fixture_count": 3,
-      "fixture_variance": 0.18,
-      "fixtures": [
-        {
-          "fdr": 1.4,
-          "gameweek": 1,
-          "opponent": "LEE",
-          "venue": "H",
-          "weighted_fdr": 1.19
-        },
-        {
-          "fdr": 2.2,
-          "gameweek": 2,
-          "opponent": "LIV",
-          "venue": "A",
-          "weighted_fdr": 2.2
-        },
-        {
-          "fdr": 1.8,
-          "gameweek": 3,
-          "opponent": "TOT",
-          "venue": "H",
-          "weighted_fdr": 1.53
-        }
-      ],
-      "rank": 9,
-      "team": "NFO",
-      "team_id": 18,
-      "team_name": "Nott'm Forest"
-    },
-    {
-      "adjusted_difficulty": 1.7,
-      "avg_difficulty": 1.69,
-      "fixture_count": 3,
       "fixture_variance": 0.04,
+      "adjusted_difficulty": 1.61,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
-          "opponent": "BHA",
-          "venue": "A",
-          "weighted_fdr": 1.8
-        },
-        {
-          "fdr": 2.2,
-          "gameweek": 2,
-          "opponent": "ARS",
+          "opponent": "MUN",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         },
         {
+          "gameweek": 2,
+          "opponent": "COV",
+          "venue": "A",
           "fdr": 1.4,
+          "fdr_raw": 2,
+          "weighted_fdr": 1.4
+        },
+        {
+          "gameweek": 3,
+          "opponent": "AVL",
+          "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.53
+        }
+      ],
+      "rank": 6
+    },
+    {
+      "team_id": 19,
+      "team": "TOT",
+      "team_name": "Spurs",
+      "avg_difficulty": 1.6,
+      "fixture_variance": 0.08,
+      "adjusted_difficulty": 1.61,
+      "fixture_count": 3,
+      "fixtures": [
+        {
+          "gameweek": 1,
+          "opponent": "BRE",
+          "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.8
+        },
+        {
+          "gameweek": 2,
+          "opponent": "NEW",
+          "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
+          "weighted_fdr": 1.19
+        },
+        {
+          "gameweek": 3,
+          "opponent": "NFO",
+          "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.8
+        }
+      ],
+      "rank": 7
+    },
+    {
+      "team_id": 5,
+      "team": "BHA",
+      "team_name": "Brighton",
+      "avg_difficulty": 1.64,
+      "fixture_variance": 0.18,
+      "adjusted_difficulty": 1.67,
+      "fixture_count": 3,
+      "fixtures": [
+        {
+          "gameweek": 1,
+          "opponent": "AVL",
+          "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.53
+        },
+        {
+          "gameweek": 2,
+          "opponent": "CHE",
+          "venue": "A",
+          "fdr": 2.2,
+          "fdr_raw": 4,
+          "weighted_fdr": 2.2
+        },
+        {
+          "gameweek": 3,
+          "opponent": "LEE",
+          "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
+          "weighted_fdr": 1.19
+        }
+      ],
+      "rank": 8
+    },
+    {
+      "team_id": 18,
+      "team": "NFO",
+      "team_name": "Nott'm Forest",
+      "avg_difficulty": 1.64,
+      "fixture_variance": 0.18,
+      "adjusted_difficulty": 1.67,
+      "fixture_count": 3,
+      "fixtures": [
+        {
+          "gameweek": 1,
+          "opponent": "LEE",
+          "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
+          "weighted_fdr": 1.19
+        },
+        {
+          "gameweek": 2,
+          "opponent": "LIV",
+          "venue": "A",
+          "fdr": 2.2,
+          "fdr_raw": 4,
+          "weighted_fdr": 2.2
+        },
+        {
+          "gameweek": 3,
+          "opponent": "TOT",
+          "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.53
+        }
+      ],
+      "rank": 9
+    },
+    {
+      "team_id": 2,
+      "team": "AVL",
+      "team_name": "Aston Villa",
+      "avg_difficulty": 1.69,
+      "fixture_variance": 0.04,
+      "adjusted_difficulty": 1.7,
+      "fixture_count": 3,
+      "fixtures": [
+        {
+          "gameweek": 1,
+          "opponent": "BHA",
+          "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
+          "weighted_fdr": 1.8
+        },
+        {
+          "gameweek": 2,
+          "opponent": "ARS",
+          "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
+          "weighted_fdr": 1.87
+        },
+        {
           "gameweek": 3,
           "opponent": "HUL",
           "venue": "A",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.4
         }
       ],
-      "rank": 10,
-      "team": "AVL",
-      "team_id": 2,
-      "team_name": "Aston Villa"
+      "rank": 10
     },
     {
-      "adjusted_difficulty": 1.71,
+      "team_id": 13,
+      "team": "LEE",
+      "team_name": "Leeds",
       "avg_difficulty": 1.71,
-      "fixture_count": 3,
       "fixture_variance": 0.02,
+      "adjusted_difficulty": 1.71,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
           "opponent": "NFO",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "BRE",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         },
         {
-          "fdr": 1.8,
           "gameweek": 3,
           "opponent": "BHA",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         }
       ],
-      "rank": 11,
-      "team": "LEE",
-      "team_id": 13,
-      "team_name": "Leeds"
+      "rank": 11
     },
     {
-      "adjusted_difficulty": 1.73,
+      "team_id": 9,
+      "team": "EVE",
+      "team_name": "Everton",
       "avg_difficulty": 1.73,
-      "fixture_count": 3,
       "fixture_variance": 0.02,
+      "adjusted_difficulty": 1.73,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
           "opponent": "CRY",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "BOU",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 2.2,
           "gameweek": 3,
           "opponent": "MUN",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         }
       ],
-      "rank": 12,
-      "team": "EVE",
-      "team_id": 9,
-      "team_name": "Everton"
+      "rank": 12
     },
     {
-      "adjusted_difficulty": 1.73,
+      "team_id": 10,
+      "team": "FUL",
+      "team_name": "Fulham",
       "avg_difficulty": 1.73,
-      "fixture_count": 3,
       "fixture_variance": 0.02,
+      "adjusted_difficulty": 1.73,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 2.2,
           "gameweek": 1,
           "opponent": "CHE",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "SUN",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.8,
           "gameweek": 3,
           "opponent": "CRY",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         }
       ],
-      "rank": 13,
-      "team": "FUL",
-      "team_id": 10,
-      "team_name": "Fulham"
+      "rank": 13
     },
     {
-      "adjusted_difficulty": 1.73,
+      "team_id": 17,
+      "team": "NEW",
+      "team_name": "Newcastle",
       "avg_difficulty": 1.73,
-      "fixture_count": 3,
       "fixture_variance": 0.02,
+      "adjusted_difficulty": 1.73,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 2.2,
           "gameweek": 1,
           "opponent": "LIV",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "TOT",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.8,
           "gameweek": 3,
           "opponent": "BOU",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         }
       ],
-      "rank": 14,
-      "team": "NEW",
-      "team_id": 17,
-      "team_name": "Newcastle"
+      "rank": 14
     },
     {
-      "adjusted_difficulty": 1.78,
+      "team_id": 1,
+      "team": "ARS",
+      "team_name": "Arsenal",
       "avg_difficulty": 1.75,
-      "fixture_count": 3,
       "fixture_variance": 0.18,
+      "adjusted_difficulty": 1.78,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.4,
           "gameweek": 1,
           "opponent": "COV",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         },
         {
-          "fdr": 2.2,
           "gameweek": 2,
           "opponent": "AVL",
           "venue": "A",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 2.2
         },
         {
-          "fdr": 2.2,
           "gameweek": 3,
           "opponent": "CHE",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         }
       ],
-      "rank": 15,
-      "team": "ARS",
-      "team_id": 1,
-      "team_name": "Arsenal"
+      "rank": 15
     },
     {
-      "adjusted_difficulty": 1.78,
+      "team_id": 12,
+      "team": "IPS",
+      "team_name": "Ipswich Town",
       "avg_difficulty": 1.75,
-      "fixture_count": 3,
       "fixture_variance": 0.18,
+      "adjusted_difficulty": 1.78,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.4,
           "gameweek": 1,
           "opponent": "SUN",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         },
         {
-          "fdr": 2.2,
           "gameweek": 2,
           "opponent": "MUN",
           "venue": "A",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 2.2
         },
         {
-          "fdr": 2.2,
           "gameweek": 3,
           "opponent": "LIV",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         }
       ],
-      "rank": 16,
-      "team": "IPS",
-      "team_id": 12,
-      "team_name": "Ipswich Town"
+      "rank": 16
     },
     {
-      "adjusted_difficulty": 1.82,
+      "team_id": 8,
+      "team": "CRY",
+      "team_name": "Crystal Palace",
       "avg_difficulty": 1.82,
+      "fixture_variance": 0,
+      "adjusted_difficulty": 1.82,
       "fixture_count": 3,
-      "fixture_variance": 0.0,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
           "opponent": "EVE",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 2.2,
           "gameweek": 2,
           "opponent": "MCI",
           "venue": "H",
+          "fdr": 2.2,
+          "fdr_raw": 4,
           "weighted_fdr": 1.87
         },
         {
-          "fdr": 1.8,
           "gameweek": 3,
           "opponent": "FUL",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         }
       ],
-      "rank": 17,
-      "team": "CRY",
-      "team_id": 8,
-      "team_name": "Crystal Palace"
+      "rank": 17
     },
     {
-      "adjusted_difficulty": 1.91,
+      "team_id": 6,
+      "team": "CHE",
+      "team_name": "Chelsea",
       "avg_difficulty": 1.86,
-      "fixture_count": 3,
       "fixture_variance": 0.33,
+      "adjusted_difficulty": 1.91,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 1.8,
           "gameweek": 1,
           "opponent": "FUL",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         },
         {
-          "fdr": 1.4,
           "gameweek": 2,
           "opponent": "BHA",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         },
         {
-          "fdr": 2.6,
           "gameweek": 3,
           "opponent": "ARS",
           "venue": "A",
+          "fdr": 2.6,
+          "fdr_raw": 5,
           "weighted_fdr": 2.6
         }
       ],
-      "rank": 18,
-      "team": "CHE",
-      "team_id": 6,
-      "team_name": "Chelsea"
+      "rank": 18
     },
     {
-      "adjusted_difficulty": 2.01,
+      "team_id": 3,
+      "team": "BOU",
+      "team_name": "Bournemouth",
       "avg_difficulty": 1.98,
-      "fixture_count": 3,
       "fixture_variance": 0.21,
+      "adjusted_difficulty": 2.01,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 2.6,
           "gameweek": 1,
           "opponent": "MCI",
           "venue": "A",
+          "fdr": 2.6,
+          "fdr_raw": 5,
           "weighted_fdr": 2.6
         },
         {
-          "fdr": 1.8,
           "gameweek": 2,
           "opponent": "EVE",
           "venue": "H",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.53
         },
         {
-          "fdr": 1.8,
           "gameweek": 3,
           "opponent": "NEW",
           "venue": "A",
+          "fdr": 1.8,
+          "fdr_raw": 3,
           "weighted_fdr": 1.8
         }
       ],
-      "rank": 19,
-      "team": "BOU",
-      "team_id": 3,
-      "team_name": "Bournemouth"
+      "rank": 19
     },
     {
-      "adjusted_difficulty": 2.2,
+      "team_id": 7,
+      "team": "COV",
+      "team_name": "Coventry City",
       "avg_difficulty": 2.13,
-      "fixture_count": 3,
       "fixture_variance": 0.44,
+      "adjusted_difficulty": 2.2,
+      "fixture_count": 3,
       "fixtures": [
         {
-          "fdr": 2.6,
           "gameweek": 1,
           "opponent": "ARS",
           "venue": "A",
+          "fdr": 2.6,
+          "fdr_raw": 5,
           "weighted_fdr": 2.6
         },
         {
-          "fdr": 1.4,
           "gameweek": 2,
           "opponent": "HUL",
           "venue": "H",
+          "fdr": 1.4,
+          "fdr_raw": 2,
           "weighted_fdr": 1.19
         },
         {
-          "fdr": 2.6,
           "gameweek": 3,
           "opponent": "MCI",
           "venue": "A",
+          "fdr": 2.6,
+          "fdr_raw": 5,
           "weighted_fdr": 2.6
         }
       ],
-      "rank": 20,
-      "team": "COV",
-      "team_id": 7,
-      "team_name": "Coventry City"
+      "rank": 20
     }
-  ]
+  ],
+  "num_players_to_target": 10,
+  "players_to_target": [
+    {
+      "name": "B.Fernandes",
+      "team": "MUN",
+      "team_full_name": "Man Utd",
+      "position": "MID",
+      "cost": 12,
+      "form": 7.8,
+      "points_per_game": 6.7,
+      "selected_by_pct": 48.8
+    },
+    {
+      "name": "Anderson",
+      "team": "MCI",
+      "team_full_name": "Man City",
+      "position": "MID",
+      "cost": 6.5,
+      "form": 6.8,
+      "points_per_game": 4.7,
+      "selected_by_pct": 12
+    },
+    {
+      "name": "Szoboszlai",
+      "team": "LIV",
+      "team_full_name": "Liverpool",
+      "position": "MID",
+      "cost": 7,
+      "form": 6.5,
+      "points_per_game": 4.4,
+      "selected_by_pct": 48.1
+    },
+    {
+      "name": "E.Le Fée",
+      "team": "SUN",
+      "team_full_name": "Sunderland",
+      "position": "MID",
+      "cost": 6,
+      "form": 6.2,
+      "points_per_game": 4.1,
+      "selected_by_pct": 10.8
+    },
+    {
+      "name": "O.Dango",
+      "team": "BRE",
+      "team_full_name": "Brentford",
+      "position": "MID",
+      "cost": 6.5,
+      "form": 6,
+      "points_per_game": 4.2,
+      "selected_by_pct": 1.4
+    },
+    {
+      "name": "Doku",
+      "team": "MCI",
+      "team_full_name": "Man City",
+      "position": "MID",
+      "cost": 7.5,
+      "form": 6,
+      "points_per_game": 4,
+      "selected_by_pct": 6.4
+    },
+    {
+      "name": "Dorgu",
+      "team": "MUN",
+      "team_full_name": "Man Utd",
+      "position": "MID",
+      "cost": 6,
+      "form": 5.2,
+      "points_per_game": 3.7,
+      "selected_by_pct": 2
+    },
+    {
+      "name": "Mainoo",
+      "team": "MUN",
+      "team_full_name": "Man Utd",
+      "position": "MID",
+      "cost": 5.5,
+      "form": 5,
+      "points_per_game": 2.6,
+      "selected_by_pct": 1.3
+    },
+    {
+      "name": "Mbeumo",
+      "team": "MUN",
+      "team_full_name": "Man Utd",
+      "position": "MID",
+      "cost": 8,
+      "form": 4.8,
+      "points_per_game": 4.5,
+      "selected_by_pct": 13.7
+    },
+    {
+      "name": "Lewis-Potter",
+      "team": "BRE",
+      "team_full_name": "Brentford",
+      "position": "MID",
+      "cost": 5.5,
+      "form": 4.5,
+      "points_per_game": 3.2,
+      "selected_by_pct": 0.5
+    }
+  ],
+  "fdr_basis": "fdr_raw is FPL's own fixture difficulty, an integer from 1 (easiest) to 5. fdr (fdr_blended in pick_xi) is this server's blended difficulty: 40% of FPL's rating plus 60% of the opponent's FPL strength rescaled to 1-5. It runs on a narrower range than fdr_raw, so the same fixture can read 3 raw and about 2 blended. fixture_outlook blends against the opponent's attack (for defenders); captain, hub and transfer fields blend against the opponent's defence (for attackers)."
 }

@@ -56,10 +56,12 @@ type PickXIError struct {
 // PickXIComponents are the inputs behind a player's pick score, so the
 // ranking can be checked and challenged.
 type PickXIComponents struct {
-	PointsPerGame   float64  `json:"points_per_game"`
-	StartsShare     float64  `json:"starts_share"` // starts / club games played, capped at 1
-	Fixtures        int      `json:"fixtures"`     // 0 is a blank, 2 a double
-	FDR             int      `json:"fdr,omitempty"`
+	PointsPerGame float64 `json:"points_per_game"`
+	StartsShare   float64 `json:"starts_share"`          // starts / club games played, capped at 1
+	Fixtures      int     `json:"fixtures"`              // 0 is a blank, 2 a double
+	FDR           int     `json:"fdr,omitempty"`         // FPL's own 1-5, which the projection uses
+	FDRBlended    float64 `json:"fdr_blended,omitempty"` // the hub's blended fdr for the same fixture
+
 	Venue           string   `json:"venue,omitempty"` // "H", "A", or "H+A" for a double
 	ChanceOfPlaying *int     `json:"chance_of_playing,omitempty"`
 	ProjectedPoints float64  `json:"projected_points"`
@@ -120,6 +122,7 @@ type PickXIResult struct {
 	Gameweek              int               `json:"gameweek"`
 	SquadFromGameweek     int               `json:"squad_from_gameweek"` // whose picks were read
 	Method                string            `json:"method"`
+	FDRBasis              string            `json:"fdr_basis"`
 	Formation             string            `json:"formation"`
 	XIPickScore           float64           `json:"xi_pick_score"`
 	StartingXI            []PickXIPlayer    `json:"starting_xi"`
@@ -225,7 +228,7 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 	}
 
 	return &PickXIResult{
-		TeamID: teamID, Gameweek: targetGW, SquadFromGameweek: squadGW, Method: pickXIMethod,
+		TeamID: teamID, Gameweek: targetGW, SquadFromGameweek: squadGW, Method: pickXIMethod, FDRBasis: fdrBasis,
 		Formation: best.formation, XIPickScore: Round(best.score, 2),
 		StartingXI: xi, Bench: bench, Captain: captain, ViceCaptain: vice,
 		AlternativeFormations: alternatives,
@@ -279,6 +282,10 @@ func (e *Engine) pickXIPlayer(p *fpl.Player, fixtures []projectionFixture, capta
 			fdr = f.FDR
 		}
 	}
+	fdrBlended := 0.0
+	if len(captainFixtures) > 0 {
+		fdrBlended = captainFixtures[0].FDR
+	}
 	opponent := strings.Join(opponents, ", ")
 	if opponent == "" {
 		opponent = "-"
@@ -297,7 +304,7 @@ func (e *Engine) pickXIPlayer(p *fpl.Player, fixtures []projectionFixture, capta
 		Opponent: opponent, PickScore: Round(projected+bonus, 2), InYourXI: inXI,
 		Components: PickXIComponents{
 			PointsPerGame: p.PointsPerGame.Float(), StartsShare: Round(startsShare, 2),
-			Fixtures: len(fixtures), FDR: fdr, Venue: strings.Join(venues, "+"), ChanceOfPlaying: chance,
+			Fixtures: len(fixtures), FDR: fdr, FDRBlended: fdrBlended, Venue: strings.Join(venues, "+"), ChanceOfPlaying: chance,
 			ProjectedPoints: projected, SetPieces: duties, SetPieceBonus: Round(bonus, 2),
 			CaptainScore: Round(e.scorePlayer(p, captainFixtures), 1), Form: p.Form.Float(),
 		},
