@@ -45,6 +45,13 @@ type Differential struct {
 	RoleChange          *RoleChange          `json:"role_change,omitempty"`
 	ClubLimitOK         *bool                `json:"club_limit_ok,omitempty"`
 	ClubLimitNote       string               `json:"club_limit_note,omitempty"`
+	// ScoreRank is the target's place by score alone, before the hub moves
+	// targets this squad can't buy without a sale below the legal ones. Set
+	// only in fpl_manager_hub, where Rank can differ from it.
+	ScoreRank int `json:"score_rank,omitempty"`
+	// DemotedForClubLimit is true when the hub ranked this target below
+	// legal ones because the squad already has three from its club.
+	DemotedForClubLimit bool `json:"demoted_for_club_limit,omitempty"`
 }
 
 // FinishingRegression is the shot-level buy/sell signal from
