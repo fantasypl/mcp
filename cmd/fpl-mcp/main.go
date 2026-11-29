@@ -88,10 +88,11 @@ type optimalSquadIn struct {
 	IncludePlayerIDs []int    `json:"include_player_ids,omitempty" jsonschema:"Player element IDs that must be in the squad. The rest of the squad is filled optimally, and the result's include field shows the points cost of forcing them in."`
 }
 type optimalTransfersIn struct {
-	TeamID    int   `json:"team_id,omitempty"    jsonschema:"FPL team ID. Optional when the user saved one in the settings."`
-	Gameweek  *int  `json:"gameweek,omitempty"   jsonschema:"Gameweek the 5-gameweek projection window starts from. Defaults to the next gameweek."`
-	AllowHits *bool `json:"allow_hits,omitempty" jsonschema:"Also consider paid transfers beyond your free allowance, showing the points-vs-hit-cost tradeoff for each. Default false (free transfers only)."`
-	Wildcard  *bool `json:"wildcard,omitempty"   jsonschema:"Plan a Wildcard: unlimited free transfers from your current squad, with a budget of bank plus the selling prices of your current 15. Cannot be combined with allow_hits. Default false."`
+	TeamID      int   `json:"team_id,omitempty"    jsonschema:"FPL team ID. Optional when the user saved one in the settings."`
+	Gameweek    *int  `json:"gameweek,omitempty"   jsonschema:"Gameweek the 5-gameweek projection window starts from. Defaults to the next gameweek."`
+	AllowHits   *bool `json:"allow_hits,omitempty" jsonschema:"Also consider paid transfers beyond your free allowance, showing the points-vs-hit-cost tradeoff for each. Default false (free transfers only)."`
+	Wildcard    *bool `json:"wildcard,omitempty"   jsonschema:"Plan a Wildcard: unlimited free transfers from your current squad, with a budget of bank plus the selling prices of your current 15. Cannot be combined with allow_hits. Default false."`
+	PlanHorizon *int  `json:"plan_horizon,omitempty" jsonschema:"Plan transfers over this many gameweeks (1-3), to answer roll-or-use questions and show what freed cash buys later. 2 or 3 adds plans; 1, the default, is this gameweek only. Cannot be combined with wildcard."`
 }
 type compareIn struct {
 	PlayerNames      []string `json:"player_names"              jsonschema:"Two to four player names"`
@@ -396,7 +397,7 @@ func newServer(client *fpl.Client) *mcp.Server {
 		}
 		return nil, call(func() (any, error) { return out, err }, "Failed to build an optimal squad. Please try again."), nil
 	})
-	mcp.AddTool(s, &mcp.Tool{Name: "optimal_transfers", Description: "Find the combinatorially optimal transfers for your current FPL squad — an exact optimizer, not a heuristic single-swap suggester.\n\nUSE THIS WHEN the user asks: \"What's the best possible transfer(s) this week?\", \"Prove my transfer is optimal\", \"Should I make multiple transfers?\", or wants the mathematically best move rather than a quick suggestion. Prefer transfer_suggestions for a faster, single-swap recommendation with detailed reasoning.\n\nAuto-detects your bank, free transfers, and current squad from your team ID. Set allow_hits to also weigh paid transfers (-4 each beyond your free allowance) against their projected points gain — every option considered is returned, not just the best one, so the tradeoff is visible. Each option's projected_points is the resulting squad's best starting XI over the next 5 gameweeks plus 0.1 of the bench's projected points, as in optimal_squad (projected_points_basis states this). \"best\" means the highest net projected points, not the lowest risk: each option also has a confidence rating (high/medium/low, from the minutes and goal-involvement record of its incoming players) and one option is marked \"safest\": the highest confidence, then the smallest hit, then the most net points. When every option has the same confidence, safest_note says so. Each option gives budget_left_m; when 2.0m or more is unspent, idle_cash_note and follow_up_upgrade name the single transfer that money pays for next gameweek, scored on the same best-XI-plus-bench basis as projected_points. This may take longer than transfer_suggestions: each option is a search capped at 8 seconds, and with allow_hits set the up to 4 searches run in parallel. If a search hits its cap, that option has optimal: false and the result has partial: true, meaning a better plan may exist.\n\nSet wildcard to plan a Wildcard instead (\"Should I wildcard?\", \"Best squad for my Wildcard?\"): one search with unlimited free transfers and no hit cost, on a budget of bank plus the selling prices of your current 15, which is what FPL offers on a Wildcard. Kept players count at their selling price and incoming players at their market price. Selling prices are computed from your public transfer history. The result lists transfers_out and transfers_in, projected_gain over keeping the current squad (projected_points minus current_projected_points, on the same basis), the full squad with a starting XI, formation, bench order and captain for the target gameweek, budget_used_m and budget_left_m, and partial: true if the search hit its 8-second cap. wildcard and allow_hits cannot both be set."}, func(ctx context.Context, _ *mcp.CallToolRequest, in optimalTransfersIn) (*mcp.CallToolResult, any, error) {
+	mcp.AddTool(s, &mcp.Tool{Name: "optimal_transfers", Description: "Find the combinatorially optimal transfers for your current FPL squad — an exact optimizer, not a heuristic single-swap suggester.\n\nUSE THIS WHEN the user asks: \"What's the best possible transfer(s) this week?\", \"Prove my transfer is optimal\", \"Should I make multiple transfers?\", or wants the mathematically best move rather than a quick suggestion. Prefer transfer_suggestions for a faster, single-swap recommendation with detailed reasoning.\n\nAuto-detects your bank, free transfers, and current squad from your team ID. Set allow_hits to also weigh paid transfers (-4 each beyond your free allowance) against their projected points gain — every option considered is returned, not just the best one, so the tradeoff is visible. Each option's projected_points is the resulting squad's best starting XI over the next 5 gameweeks plus 0.1 of the bench's projected points, as in optimal_squad (projected_points_basis states this). \"best\" means the highest net projected points, not the lowest risk: each option also has a confidence rating (high/medium/low, from the minutes and goal-involvement record of its incoming players) and one option is marked \"safest\": the highest confidence, then the smallest hit, then the most net points. When every option has the same confidence, safest_note says so. Each option gives budget_left_m; when 2.0m or more is unspent, idle_cash_note and follow_up_upgrade name the single transfer that money pays for next gameweek, scored on the same best-XI-plus-bench basis as projected_points. This may take longer than transfer_suggestions: each option is a search capped at 8 seconds, and with allow_hits set the up to 4 searches run in parallel. If a search hits its cap, that option has optimal: false and the result has partial: true, meaning a better plan may exist.\n\nSet wildcard to plan a Wildcard instead (\"Should I wildcard?\", \"Best squad for my Wildcard?\"): one search with unlimited free transfers and no hit cost, on a budget of bank plus the selling prices of your current 15, which is what FPL offers on a Wildcard. Kept players count at their selling price and incoming players at their market price. Selling prices are computed from your public transfer history. The result lists transfers_out and transfers_in, projected_gain over keeping the current squad (projected_points minus current_projected_points, on the same basis), the full squad with a starting XI, formation, bench order and captain for the target gameweek, budget_used_m and budget_left_m, and partial: true if the search hit its 8-second cap. wildcard and allow_hits cannot both be set.\n\nSet plan_horizon to 2 or 3 to plan across gameweeks (\"Should I roll my transfer?\", \"Use it now or make two next week?\"): plans lists every sequence considered, best first, each with its steps (transfers per gameweek, free transfers rolling as in FPL, bank after each step, so freed cash is spent later), net_projected_points and gain_over_keeping; plans_note gives the roll-or-use verdict and plans_basis how plans are scored, which differs from options' projected_points. Each step is a search capped at 4 seconds and steps run in sequence, so a 3-gameweek plan can take 10-15 seconds."}, func(ctx context.Context, _ *mcp.CallToolRequest, in optimalTransfersIn) (*mcp.CallToolResult, any, error) {
 		var e string
 		if in.TeamID, e = d.team(ctx, in.TeamID); e != "" {
 			return nil, errResult(e), nil
@@ -405,7 +406,17 @@ func newServer(client *fpl.Client) *mcp.Server {
 			return nil, errResult(e), nil
 		}
 		allowHits := in.AllowHits != nil && *in.AllowHits
+		horizon := 1
+		if in.PlanHorizon != nil {
+			if *in.PlanHorizon < 1 || *in.PlanHorizon > algo.MaxPlanHorizon {
+				return nil, errResult(fmt.Sprintf("Invalid plan_horizon. Must be between 1 and %d.", algo.MaxPlanHorizon)), nil
+			}
+			horizon = *in.PlanHorizon
+		}
 		if in.Wildcard != nil && *in.Wildcard {
+			if horizon > 1 {
+				return nil, errResult("wildcard and plan_horizon cannot both be set: a Wildcard rebuilds the squad in one gameweek."), nil
+			}
 			if allowHits {
 				return nil, errResult("wildcard and allow_hits cannot both be set: a Wildcard makes every transfer free, so there are no hits to weigh."), nil
 			}
@@ -418,7 +429,7 @@ func newServer(client *fpl.Client) *mcp.Server {
 			}, fmt.Sprintf("Failed to plan a Wildcard for team %d. Check that the team ID is correct and try again.", in.TeamID)), nil
 		}
 		return nil, call(func() (any, error) {
-			out, err := engine.OptimalTransfers(ctx, in.TeamID, in.Gameweek, allowHits)
+			out, err := engine.OptimalTransferPlans(ctx, in.TeamID, in.Gameweek, horizon, allowHits)
 			if err != nil {
 				return nil, err
 			}

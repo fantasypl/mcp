@@ -53,6 +53,14 @@ type OptimalTransfersResult struct {
 	// says what that means for the caller.
 	Partial     bool   `json:"partial"`
 	PartialNote string `json:"partial_note,omitempty"`
+
+	// The plan fields are set only when plan_horizon is 2 or more: every
+	// multi-gameweek transfer plan considered, best first, how they are
+	// scored, and the roll-or-use verdict.
+	PlanHorizon int            `json:"plan_horizon,omitempty"`
+	Plans       []TransferPlan `json:"plans,omitempty"`
+	PlansBasis  string         `json:"plans_basis,omitempty"`
+	PlansNote   string         `json:"plans_note,omitempty"`
 }
 
 // TransferPlanOption is one point on the transfers-vs-hit-cost sweep.
