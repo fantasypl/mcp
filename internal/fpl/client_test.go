@@ -261,8 +261,15 @@ func TestUserAgentSent(t *testing.T) {
 }
 
 func TestContextCancellation(t *testing.T) {
+	// The shared fetch carries on after the caller gives up (it fills the
+	// cache for the next caller), so the handler must end on its own for
+	// the test server to close promptly.
 	c, _, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
-		<-r.Context().Done()
+		select {
+		case <-r.Context().Done():
+		case <-time.After(200 * time.Millisecond):
+		}
+		w.WriteHeader(http.StatusServiceUnavailable)
 	})
 	ctx, cancel := context.WithCancel(context.Background())
 	go func() {
@@ -369,5 +376,79 @@ func TestLivePointsDecoding(t *testing.T) {
 	}
 	if pts := got.ActualPoints(); pts[411] != 12 {
 		t.Errorf("ActualPoints()[411] = %d, want 12", pts[411])
+	}
+}
+
+// A waiter that joins an in-flight fetch must not inherit the leader's
+// cancellation. fpl_manager_hub cancels its errgroup context when it
+// returns, and manager_history or league_analyzer running alongside it used
+// to get context.Canceled for the shared bootstrap fetch.
+func TestSingleflightLeaderCancelDoesNotFailWaiter(t *testing.T) {
+	release := make(chan struct{})
+	started := make(chan struct{}, 4)
+	c, _, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		started <- struct{}{}
+		<-release
+		w.Write([]byte(`{"elements":[],"teams":[],"events":[],"element_types":[]}`))
+	})
+
+	leaderCtx, cancelLeader := context.WithCancel(context.Background())
+	leaderErr := make(chan error, 1)
+	go func() {
+		_, err := c.Bootstrap(leaderCtx)
+		leaderErr <- err
+	}()
+	<-started
+
+	waiterErr := make(chan error, 1)
+	go func() {
+		_, err := c.Bootstrap(context.Background())
+		waiterErr <- err
+	}()
+	// Give the waiter time to join the in-flight call.
+	time.Sleep(50 * time.Millisecond)
+
+	cancelLeader()
+	if err := <-leaderErr; err == nil {
+		t.Fatal("leader: want its own cancellation error, got nil")
+	}
+	close(release)
+	if err := <-waiterErr; err != nil {
+		t.Fatalf("waiter: got %v, want the shared result", err)
+	}
+}
+
+// A waiter whose own context is cancelled returns at once, without
+// disturbing the leader.
+func TestSingleflightWaiterCancelOnlyFailsWaiter(t *testing.T) {
+	release := make(chan struct{})
+	started := make(chan struct{}, 4)
+	c, _, _ := testClient(t, func(w http.ResponseWriter, r *http.Request) {
+		started <- struct{}{}
+		<-release
+		w.Write([]byte(`{"elements":[],"teams":[],"events":[],"element_types":[]}`))
+	})
+
+	leaderErr := make(chan error, 1)
+	go func() {
+		_, err := c.Bootstrap(context.Background())
+		leaderErr <- err
+	}()
+	<-started
+
+	waiterCtx, cancelWaiter := context.WithCancel(context.Background())
+	waiterErr := make(chan error, 1)
+	go func() {
+		_, err := c.Bootstrap(waiterCtx)
+		waiterErr <- err
+	}()
+	time.Sleep(50 * time.Millisecond)
+	cancelWaiter()
+	if err := <-waiterErr; err == nil {
+		t.Fatal("waiter: want cancellation error, got nil")
+	}
+	close(release)
+	if err := <-leaderErr; err != nil {
+		t.Fatalf("leader: got %v, want success", err)
 	}
 }
