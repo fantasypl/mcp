@@ -3,6 +3,7 @@
   "gameweeks_ahead": 5,
   "budget_m": 100,
   "total_cost_m": 100,
+  "budget_left_m": 0,
   "projected_points": 330.9,
   "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out. Each player's projection is the same per-fixture estimate pick_xi and fpl_manager_hub use (season points per game scaled by starts share, fixture difficulty, venue and chance of playing), summed over the window; it does not use form.",
   "starting_xi_gameweek_points": 64.72,

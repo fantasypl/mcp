@@ -247,13 +247,13 @@ func scoreFHForGW(stats *gwChipStats, squad []*fpl.Player, allPlayers []fpl.Play
 	for _, p := range squad {
 		own = append(own, OptimalSquadSlot{ID: p.ID, Position: PositionMap[p.ElementType], ProjectedPoints: stats.projected[p.ID]})
 	}
-	gain := xiPoints(templateSquadForGW(stats, allPlayers)) - xiPoints(own)
+	gain := bestXIPoints(templateSquadForGW(stats, allPlayers)) - bestXIPoints(own)
 	return max(0, gain)
 }
 
-// xiPoints is the projected points of the best XI chooseLineup finds in a
+// bestXIPoints is the projected points of the best XI chooseLineup finds in a
 // squad.
-func xiPoints(squad []OptimalSquadSlot) float64 {
+func bestXIPoints(squad []OptimalSquadSlot) float64 {
 	l := chooseLineup(squad)
 	byID := make(map[int]float64, len(squad))
 	for _, s := range squad {
