@@ -3,27 +3,27 @@
   "gameweeks_ahead": 5,
   "budget_m": 100,
   "total_cost_m": 100,
-  "projected_points": 352.78,
-  "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out.",
-  "starting_xi_gameweek_points": 70.79,
+  "projected_points": 330.9,
+  "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out. Each player's projection is the same per-fixture estimate pick_xi and fpl_manager_hub use (season points per game scaled by starts share, fixture difficulty, venue and chance of playing), summed over the window; it does not use form.",
+  "starting_xi_gameweek_points": 64.72,
   "optimal": true,
   "pool_note": "Considered the top 24/60/60/36 GKP/DEF/MID/FWD candidates by projected points — a near-optimal, not certified-optimal-over-every-player, approximation needed to keep the search tractable.",
   "squad": [
     {
-      "id": 1,
-      "name": "Raya",
-      "team": "ARS",
+      "id": 199,
+      "name": "Benitez",
+      "team": "CRY",
       "position": "GKP",
-      "cost_m": 6,
-      "projected_points": 24.44
+      "cost_m": 4.5,
+      "projected_points": 36.05
     },
     {
-      "id": 82,
-      "name": "Kelleher",
-      "team": "BRE",
+      "id": 531,
+      "name": "Ellborg",
+      "team": "SUN",
       "position": "GKP",
-      "cost_m": 5,
-      "projected_points": 23.75
+      "cost_m": 4.5,
+      "projected_points": 26.54
     },
     {
       "id": 4,
@@ -31,23 +31,31 @@
       "team": "ARS",
       "position": "DEF",
       "cost_m": 8,
-      "projected_points": 31.05
+      "projected_points": 32.55
     },
     {
-      "id": 61,
-      "name": "Truffert",
-      "team": "BOU",
-      "position": "DEF",
-      "cost_m": 5.5,
-      "projected_points": 27.5
-    },
-    {
-      "id": 423,
-      "name": "Shaw",
-      "team": "MUN",
+      "id": 91,
+      "name": "Pinnock",
+      "team": "BRE",
       "position": "DEF",
       "cost_m": 4.5,
-      "projected_points": 22.23
+      "projected_points": 18.72
+    },
+    {
+      "id": 387,
+      "name": "O'Reilly",
+      "team": "MCI",
+      "position": "DEF",
+      "cost_m": 6.5,
+      "projected_points": 26.1
+    },
+    {
+      "id": 388,
+      "name": "Guéhi",
+      "team": "MCI",
+      "position": "DEF",
+      "cost_m": 6,
+      "projected_points": 28.32
     },
     {
       "id": 498,
@@ -55,39 +63,31 @@
       "team": "TOT",
       "position": "DEF",
       "cost_m": 6,
-      "projected_points": 33.58
+      "projected_points": 25.96
     },
     {
-      "id": 533,
-      "name": "Mukiele",
-      "team": "SUN",
-      "position": "DEF",
-      "cost_m": 5.5,
-      "projected_points": 26.84
-    },
-    {
-      "id": 95,
-      "name": "O.Dango",
-      "team": "BRE",
+      "id": 236,
+      "name": "Dewsbury-Hall",
+      "team": "EVE",
       "position": "MID",
       "cost_m": 6.5,
-      "projected_points": 28.25
+      "projected_points": 26.21
     },
     {
-      "id": 368,
-      "name": "Szoboszlai",
-      "team": "LIV",
+      "id": 260,
+      "name": "Wilson",
+      "team": "LEE",
       "position": "MID",
-      "cost_m": 7,
-      "projected_points": 30.93
+      "cost_m": 6.5,
+      "projected_points": 25.96
     },
     {
-      "id": 400,
-      "name": "Doku",
+      "id": 397,
+      "name": "Semenyo",
       "team": "MCI",
       "position": "MID",
-      "cost_m": 7.5,
-      "projected_points": 28.87
+      "cost_m": 8.5,
+      "projected_points": 30.54
     },
     {
       "id": 426,
@@ -95,23 +95,23 @@
       "team": "MUN",
       "position": "MID",
       "cost_m": 12,
-      "projected_points": 38.95
+      "projected_points": 35.46
     },
     {
-      "id": 481,
-      "name": "Anderson",
-      "team": "MCI",
+      "id": 452,
+      "name": "Bruno G.",
+      "team": "NEW",
       "position": "MID",
-      "cost_m": 6.5,
-      "projected_points": 33.09
+      "cost_m": 7,
+      "projected_points": 28.35
     },
     {
-      "id": 55,
-      "name": "Watkins",
-      "team": "AVL",
+      "id": 165,
+      "name": "João Pedro",
+      "team": "CHE",
       "position": "FWD",
-      "cost_m": 8,
-      "projected_points": 38.4
+      "cost_m": 7.5,
+      "projected_points": 26.57
     },
     {
       "id": 346,
@@ -119,36 +119,36 @@
       "team": "LEE",
       "position": "FWD",
       "cost_m": 6,
-      "projected_points": 27.28
+      "projected_points": 22.64
     },
     {
-      "id": 465,
-      "name": "Osula",
-      "team": "NEW",
+      "id": 527,
+      "name": "Richarlison",
+      "team": "TOT",
       "position": "FWD",
       "cost_m": 6,
-      "projected_points": 27.71
+      "projected_points": 20.43
     }
   ],
   "starting_xi": [
-    1,
+    199,
     4,
-    533,
+    388,
+    387,
     498,
     426,
-    481,
-    95,
-    400,
-    368,
-    55,
-    465
+    397,
+    236,
+    452,
+    260,
+    165
   ],
-  "formation": "3-5-2",
+  "formation": "4-5-1",
   "bench_order": [
-    82,
+    531,
+    91,
     346,
-    423,
-    61
+    527
   ],
   "recommended_captain": {
     "id": 426,

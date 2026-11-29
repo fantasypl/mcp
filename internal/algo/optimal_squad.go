@@ -397,7 +397,8 @@ func checkIncluded(includeIDs []int, excluded map[int]bool, byID map[int]*fpl.Pl
 func projectedPointsBasis(gw int) string {
 	return fmt.Sprintf(
 		"Projected points over gameweeks %d-%d for the best starting XI in a valid formation, plus %g x the four bench players' projected points. "+
-			"Bench players count at a discount because they only score when a starter misses out.",
+			"Bench players count at a discount because they only score when a starter misses out. "+
+			"Each player's projection is the same per-fixture estimate pick_xi and fpl_manager_hub use (season points per game scaled by starts share, fixture difficulty, venue and chance of playing), summed over the window; it does not use form.",
 		gw, gw+xpHorizonGWs-1, benchWeight)
 }
 
