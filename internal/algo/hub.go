@@ -23,24 +23,27 @@ type ManagerHubResult struct {
 	// started); PlanningGameweek is the one this advice is for, the next
 	// deadline. The older Gameweek field is kept for compatibility: here it is the current gameweek.
 
-	CurrentGameweek       int                  `json:"current_gameweek"`
-	PlanningGameweek      int                  `json:"planning_gameweek"`
-	PreppingFor           string               `json:"prepping_for"`
-	GameweekStatus        fpl.GameweekStatus   `json:"gameweek_status"` // next deadline and gameweek states; same helper as fpl://status
-	ManagerStatus         *fpl.ManagerStatus   `json:"manager_status"`
-	SquadValue            float64              `json:"squad_value"`                   // at market prices
-	SquadSellingValue     float64              `json:"squad_selling_value,omitempty"` // what FPL would pay for the squad; set when the transfer history is available
-	Bank                  float64              `json:"bank"`
-	TotalBudget           float64              `json:"total_budget"` // bank plus squad_selling_value when set, else bank plus squad_value
-	BudgetNote            string               `json:"budget_note"`  // says which prices total_budget used
-	SeasonSummary         HubSeasonSummary     `json:"season_summary"`
-	SquadSize             int                  `json:"squad_size"`
-	SquadValid            bool                 `json:"squad_valid"`
-	NumStarters           int                  `json:"num_starters"`
-	NumBench              int                  `json:"num_bench"`
-	Squad                 []HubSquadEntry      `json:"squad"`                 // the manager's own picks; slots 12-15 are their real bench order
-	SuggestedBenchOrder   []HubBenchEntry      `json:"suggested_bench_order"` // bench re-ordered by projected_points; never alters Squad
-	FDRBasis              string               `json:"fdr_basis"`
+	CurrentGameweek     int                `json:"current_gameweek"`
+	PlanningGameweek    int                `json:"planning_gameweek"`
+	PreppingFor         string             `json:"prepping_for"`
+	GameweekStatus      fpl.GameweekStatus `json:"gameweek_status"` // next deadline and gameweek states; same helper as fpl://status
+	ManagerStatus       *fpl.ManagerStatus `json:"manager_status"`
+	SquadValue          float64            `json:"squad_value"`                   // at market prices
+	SquadSellingValue   float64            `json:"squad_selling_value,omitempty"` // what FPL would pay for the squad; set when the transfer history is available
+	Bank                float64            `json:"bank"`
+	TotalBudget         float64            `json:"total_budget"` // bank plus squad_selling_value when set, else bank plus squad_value
+	BudgetNote          string             `json:"budget_note"`  // says which prices total_budget used
+	SeasonSummary       HubSeasonSummary   `json:"season_summary"`
+	SquadSize           int                `json:"squad_size"`
+	SquadValid          bool               `json:"squad_valid"`
+	NumStarters         int                `json:"num_starters"`
+	NumBench            int                `json:"num_bench"`
+	Squad               []HubSquadEntry    `json:"squad"`                 // the manager's own picks; slots 12-15 are their real bench order
+	SuggestedBenchOrder []HubBenchEntry    `json:"suggested_bench_order"` // bench re-ordered by projected_points; never alters Squad
+	FDRBasis            string             `json:"fdr_basis"`
+	// SuggestedLineup is pick_xi's line-up for this squad, with a warning
+	// when the manager's current XI is misselected.
+	SuggestedLineup       *HubSuggestedLineup  `json:"suggested_lineup"`
 	ProjectedPointsBasis  string               `json:"projected_points_basis"` // what projected_points measures; see projection_next.go
 	SquadHealth           HubSquadHealth       `json:"squad_health"`
 	CaptainRecommendation []CaptainPick        `json:"captain_recommendation"`
@@ -142,7 +145,6 @@ type HubBenchEntry struct {
 	ElementID       int     `json:"element_id"`
 	Name            string  `json:"name"`
 	Position        string  `json:"position"`
-	EPNext          float64 `json:"ep_next"` // deprecated, equals form in 2026-27; see HubSquadEntry.EPNext
 	ProjectedPoints float64 `json:"projected_points"`
 }
 
@@ -187,7 +189,7 @@ func suggestBenchOrder(squad []HubSquadEntry) []HubBenchEntry {
 	for i, s := range ordered {
 		out[i] = HubBenchEntry{
 			Slot: 12 + i, CurrentSlot: s.Slot, ElementID: s.ElementID,
-			Name: s.Name, Position: s.Position, EPNext: s.EPNext,
+			Name: s.Name, Position: s.Position,
 			ProjectedPoints: s.ProjectedPoints,
 		}
 	}
@@ -524,7 +526,8 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 			ChipsRemaining: mgrStatus.ChipsRemaining, HalfSeason: halfSeason,
 		},
 		SquadSize: len(squad), SquadValid: numStarters == 11, NumStarters: numStarters, NumBench: len(squad) - numStarters,
-		Squad: squad, SuggestedBenchOrder: suggestBenchOrder(squad), FDRBasis: fdrBasis, ProjectedPointsBasis: nextGameweekProjectionBasis,
+		Squad: squad, SuggestedBenchOrder: suggestBenchOrder(squad), FDRBasis: fdrBasis,
+		SuggestedLineup: e.hubSuggestedLineup(picks.Picks, playersByID, nextGWWindow, fixtureMap, gamesPlayed, teams), ProjectedPointsBasis: nextGameweekProjectionBasis,
 		SquadHealth: HubSquadHealth{
 			InjuredOrDoubtful: injured, PoorFormStarters: poorForm, ToughFixturesThisGW: toughFixtures,
 		},

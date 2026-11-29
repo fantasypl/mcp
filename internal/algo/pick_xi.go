@@ -184,19 +184,12 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 		squad = append(squad, e.pickXIPlayer(p, window[p.Team], captainFixtures[p.Team], gamesPlayed[p.Team], teams, pk.Position <= 11))
 	}
 
-	ranked := rankFormations(squad)
-	if len(ranked) == 0 {
+	ranked, changes, ok := suggestLineup(squad, currentXI)
+	if !ok {
 		return &PickXIError{Error: fmt.Sprintf("Team %d's squad cannot fill a valid formation.", teamID)}, nil
 	}
 	best := ranked[0]
-
 	xi, bench := best.xi, best.bench
-	for i := range xi {
-		xi[i].Slot = i + 1
-	}
-	for i := range bench {
-		bench[i].Slot = 12 + i
-	}
 
 	alternatives := make([]FormationOption, 0, pickXIAlternativesToShow)
 	for _, alt := range ranked[1:] {
@@ -212,21 +205,6 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 
 	captain, vice := pickXICaptains(xi, byID)
 
-	var changes XIChanges
-	for _, p := range xi {
-		if !currentXI[p.ID] {
-			changes.In = append(changes.In, p.Name)
-		}
-	}
-	for _, p := range bench {
-		if currentXI[p.ID] {
-			changes.Out = append(changes.Out, p.Name)
-		}
-	}
-	if changes.In == nil {
-		changes.In, changes.Out = []string{}, []string{}
-	}
-
 	return &PickXIResult{
 		TeamID: teamID, Gameweek: targetGW, SquadFromGameweek: squadGW, Method: pickXIMethod, FDRBasis: fdrBasis,
 		Formation: best.formation, XIPickScore: Round(best.score, 2),
@@ -235,6 +213,36 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 		FixtureExposure:       fixtureExposure(xi, bench),
 		ChangesFromYourXI:     changes,
 	}, nil
+}
+
+// suggestLineup ranks every valid formation for a scored squad, numbers the
+// best one's slots (1-11 for the XI, 12-15 for the bench), and lists the
+// moves from the manager's current XI. ok is false when no formation fits.
+// pick_xi and fpl_manager_hub both use it, so their line-ups agree.
+func suggestLineup(squad []PickXIPlayer, currentXI map[int]bool) ([]rankedFormation, XIChanges, bool) {
+	ranked := rankFormations(squad)
+	if len(ranked) == 0 {
+		return nil, XIChanges{In: []string{}, Out: []string{}}, false
+	}
+	best := ranked[0]
+	for i := range best.xi {
+		best.xi[i].Slot = i + 1
+	}
+	for i := range best.bench {
+		best.bench[i].Slot = 12 + i
+	}
+	changes := XIChanges{In: []string{}, Out: []string{}}
+	for _, p := range best.xi {
+		if !currentXI[p.ID] {
+			changes.In = append(changes.In, p.Name)
+		}
+	}
+	for _, p := range best.bench {
+		if currentXI[p.ID] {
+			changes.Out = append(changes.Out, p.Name)
+		}
+	}
+	return ranked, changes, true
 }
 
 // pickXIPlayer scores one squad player.
