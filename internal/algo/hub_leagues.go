@@ -113,7 +113,7 @@ func (e *Engine) hubLeagues(ctx context.Context, f *RivalField, bootstrap *fpl.B
 		}
 		g.Go(func() error {
 			modelled := fl.Standings[:min(len(fl.Standings), maxModelledManagers)]
-			table := leagueWinTable(fl.Ref.ID, modelled, e.leagueHistories(gctx, modelled), currentGW, gwsRemaining)
+			table := leagueWinTable(fl.Ref.ID, modelled, e.leagueHistories(gctx, modelled), currentGW, gwsRemaining, DefaultLeagueTopN)
 			for _, row := range table {
 				if row.TeamID == f.TeamID {
 					out[i].WinProbability = ptr(row.WinProbability)

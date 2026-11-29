@@ -43,12 +43,21 @@ type LeagueNotFound struct {
 }
 
 type LeagueAnalysisResult struct {
-	LeagueID           int    `json:"league_id"`
-	LeagueName         string `json:"league_name"`
-	TotalManagers      int    `json:"total_managers"`
-	Gameweek           int    `json:"gameweek"`
-	GameweeksRemaining int    `json:"gameweeks_remaining"`
-	AnalyzedTop        int    `json:"analyzed_top"`
+	LeagueID      int    `json:"league_id"`
+	LeagueName    string `json:"league_name"`
+	TotalManagers int    `json:"total_managers"`
+	Gameweek      int    `json:"gameweek"`
+	// CurrentGameweek is FPL's current gameweek (the latest to have
+	// started); PlanningGameweek is the one this advice is for, the next
+	// deadline. The older Gameweek field is kept for compatibility: here it is the planning gameweek once the current one
+	// has finished, and the current one while it is in progress.
+
+	CurrentGameweek    int `json:"current_gameweek"`
+	PlanningGameweek   int `json:"planning_gameweek"`
+	GameweeksRemaining int `json:"gameweeks_remaining"`
+	// TopN is the number of places every top_n_probability refers to.
+	TopN        int `json:"top_n"`
+	AnalyzedTop int `json:"analyzed_top"`
 	// Managers holds a mix of *ManagerAnalysis and *ManagerFetchError — the
 	// The result shape genuinely differs per manager depending on whether
 	// their squad/history fetch succeeded, the same reason
@@ -191,13 +200,35 @@ func teamValue(picks []fpl.Pick, playersByID map[int]*fpl.Player) float64 {
 
 // AnalyzeLeague is AnalyzeLeagueForTeam without a caller.
 func (e *Engine) AnalyzeLeague(ctx context.Context, leagueID int) (any, error) {
-	return e.AnalyzeLeagueForTeam(ctx, leagueID, nil)
+	return e.AnalyzeLeagueWith(ctx, leagueID, LeagueOptions{})
 }
 
-// AnalyzeLeagueForTeam computes win probabilities for every manager on the
-// first standings page, detailed rows for the top 10, and, given a team ID,
-// the caller's own row.
+// DefaultLeagueTopN is the top_n league_analyzer reports when none is given.
+const DefaultLeagueTopN = 5
+
+// LeagueOptions are league_analyzer's optional inputs.
+type LeagueOptions struct {
+	// CallerID adds the caller's own row.
+	CallerID *int
+	// TopN sets which top_n_probability is reported. 0 means
+	// DefaultLeagueTopN.
+	TopN int
+}
+
+// AnalyzeLeagueForTeam is AnalyzeLeagueWith with only a caller.
 func (e *Engine) AnalyzeLeagueForTeam(ctx context.Context, leagueID int, callerID *int) (any, error) {
+	return e.AnalyzeLeagueWith(ctx, leagueID, LeagueOptions{CallerID: callerID})
+}
+
+// AnalyzeLeagueWith computes win and top-N probabilities for every manager
+// on the first standings page, detailed rows for the top 10, and, given a
+// team ID, the caller's own row.
+func (e *Engine) AnalyzeLeagueWith(ctx context.Context, leagueID int, opts LeagueOptions) (any, error) {
+	callerID := opts.CallerID
+	topN := opts.TopN
+	if topN <= 0 {
+		topN = DefaultLeagueTopN
+	}
 	bootstrap, err := e.client.Bootstrap(ctx)
 	if err != nil {
 		return nil, err
@@ -309,7 +340,7 @@ func (e *Engine) AnalyzeLeagueForTeam(ctx context.Context, leagueID int, callerI
 		analyses = append(analyses, analysis)
 	}
 
-	table := leagueWinTable(leagueID, modelled, histories, currentGW, gwsRemaining)
+	table := leagueWinTable(leagueID, modelled, histories, currentGW, gwsRemaining, topN)
 	probByTeam := make(map[int]float64, len(table))
 	for _, row := range table {
 		probByTeam[row.TeamID] = row.WinProbability
@@ -332,7 +363,7 @@ func (e *Engine) AnalyzeLeagueForTeam(ctx context.Context, leagueID int, callerI
 
 	return &LeagueAnalysisResult{
 		LeagueID: leagueID, LeagueName: standingsData.League.Name,
-		TotalManagers: len(standings), Gameweek: planningGW, GameweeksRemaining: gwsRemaining,
+		TotalManagers: len(standings), TopN: topN, Gameweek: planningGW, CurrentGameweek: currentGW, PlanningGameweek: nextGW, GameweeksRemaining: gwsRemaining,
 		AnalyzedTop: len(managers), Managers: managers, Insights: insights,
 		WinProbabilityMethod: leagueWinProbabilityMethod, ManagersModelled: len(modelled),
 		WinProbabilities: table, StandingsNote: standingsNote,
@@ -343,7 +374,7 @@ func (e *Engine) AnalyzeLeagueForTeam(ctx context.Context, leagueID int, callerI
 // leagueWinTable runs the season simulation over the modelled managers, in
 // standings order. The seed depends only on the league and gameweek, so
 // league_analyzer and fpl_manager_hub report the same probabilities.
-func leagueWinTable(leagueID int, modelled []fpl.LeagueEntry, histories map[int]*fpl.TeamHistory, currentGW, gwsRemaining int) []LeagueWinChance {
+func leagueWinTable(leagueID int, modelled []fpl.LeagueEntry, histories map[int]*fpl.TeamHistory, currentGW, gwsRemaining, topN int) []LeagueWinChance {
 	leaderPoints := 0
 	if len(modelled) > 0 {
 		leaderPoints = modelled[0].Total
@@ -357,7 +388,7 @@ func leagueWinTable(leagueID int, modelled []fpl.LeagueEntry, histories map[int]
 			entries[i].HasHistory = true
 		}
 	}
-	probs := simulateLeagueWinners(entries, gwsRemaining, uint64(leagueID)<<8|uint64(currentGW))
+	sim := simulateLeagueFinishes(entries, gwsRemaining, uint64(leagueID)<<8|uint64(currentGW), topN)
 	table := make([]LeagueWinChance, len(modelled))
 	for i, m := range modelled {
 		basis := "league average (history unavailable)"
@@ -367,7 +398,8 @@ func leagueWinTable(leagueID int, modelled []fpl.LeagueEntry, histories map[int]
 		table[i] = LeagueWinChance{
 			Rank: m.Rank, ManagerName: m.PlayerName, TeamName: m.EntryName, TeamID: m.Entry,
 			TotalPoints: m.Total, PointsFromLeader: m.Total - leaderPoints,
-			WinProbability: probs[i], Basis: basis,
+			WinProbability: sim.Win[i], TopNProbability: sim.TopN[i], ExpectedRank: sim.ExpectedRank[i],
+			Basis: basis,
 		}
 	}
 	return table
@@ -425,6 +457,7 @@ func leagueCallerRow(callerID *int, table []LeagueWinChance, gwsRemaining int) *
 		return &LeagueCallerRow{
 			TeamID: row.TeamID, Rank: row.Rank, TotalPoints: row.TotalPoints,
 			PointsGapToLeader: gap, RequiredPPGOverLeader: required, WinProbability: row.WinProbability,
+			TopNProbability: row.TopNProbability, ExpectedRank: row.ExpectedRank,
 			Gaps: leagueGaps(row.TeamID, table, gwsRemaining),
 		}
 	}

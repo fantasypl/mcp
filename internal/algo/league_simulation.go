@@ -72,7 +72,7 @@ var leagueChipAllowance = map[string]float64{
 
 // leagueWinProbabilityMethod is the method statement returned with every
 // league_analyzer result.
-const leagueWinProbabilityMethod = "Monte Carlo, 20,000 simulated seasons. Each manager's remaining gameweeks are drawn from a normal distribution with the mean and spread of their own net gameweek scores this season (points minus hits, leaving out Bench Boost, Triple Captain and Free Hit weeks), blended with the league average as if each manager had 10 extra average gameweeks. Each unused chip from the current half of the season adds a fixed allowance (Bench Boost 8, Triple Captain 7, Free Hit 6, Wildcard 4). The win probability is the share of simulations a manager finishes top, with ties shared. Squad quality, fixtures and injuries are not in the model. A manager with no history is drawn at the league average."
+const leagueWinProbabilityMethod = "Monte Carlo, 20,000 simulated seasons. Each manager's remaining gameweeks are drawn from a normal distribution with the mean and spread of their own net gameweek scores this season (points minus hits, leaving out Bench Boost, Triple Captain and Free Hit weeks), blended with the league average as if each manager had 10 extra average gameweeks. Each unused chip from the current half of the season adds a fixed allowance (Bench Boost 8, Triple Captain 7, Free Hit 6, Wildcard 4). The win probability is the share of simulations a manager finishes top, with ties shared; top_n_probability is the share finishing in the top top_n places, and expected_rank the mean finishing position. Squad quality, fixtures and injuries are not in the model. A manager with no history is drawn at the league average."
 
 // leagueSimEntry is one manager's input to the simulation.
 type leagueSimEntry struct {
@@ -123,29 +123,84 @@ func netGameweekScores(history []fpl.HistoryGameweek) []int {
 // simulateLeagueWinners returns each manager's win probability in percent,
 // in the order given, rounded to one decimal.
 func simulateLeagueWinners(entries []leagueSimEntry, gwsRemaining int, seed uint64) []float64 {
-	probs := make([]float64, len(entries))
+	return simulateLeagueFinishes(entries, gwsRemaining, seed, 1).Win
+}
+
+// leagueFinishes is simulateLeagueFinishes' result, one value per manager in
+// the order given. Probabilities are percentages rounded to one decimal.
+type leagueFinishes struct {
+	Win  []float64
+	TopN []float64 // finishing in the top n places
+	// ExpectedRank is the mean finishing position, rounded to two decimals.
+	ExpectedRank []float64
+}
+
+// simulateLeagueFinishes runs the season simulation and records where each
+// manager finishes, not just who wins: the win share (ties shared), the
+// share finishing in the top n, and the mean finishing position.
+//
+// A manager's position in one simulated season is one plus the number of
+// managers who finish strictly above them, so tied managers share the
+// better place. The draws use the same random stream as before this
+// tallied positions, so win probabilities are unchanged.
+func simulateLeagueFinishes(entries []leagueSimEntry, gwsRemaining int, seed uint64, n int) leagueFinishes {
+	out := leagueFinishes{
+		Win:          make([]float64, len(entries)),
+		TopN:         make([]float64, len(entries)),
+		ExpectedRank: make([]float64, len(entries)),
+	}
 	if len(entries) == 0 {
-		return probs
+		return out
 	}
 
-	// With nothing left to play, the current leaders have won.
-	if gwsRemaining <= 0 {
-		best := entries[0].TotalPoints
-		for _, e := range entries {
-			best = max(best, e.TotalPoints)
+	// tally adds one season's final totals to the running counts.
+	wins := make([]float64, len(entries))
+	topN := make([]float64, len(entries))
+	rankSum := make([]float64, len(entries))
+	tally := func(finals []float64) {
+		best := math.Inf(-1)
+		for _, f := range finals {
+			best = math.Max(best, f)
 		}
 		leaders := 0
-		for _, e := range entries {
-			if e.TotalPoints == best {
+		for _, f := range finals {
+			if f == best {
 				leaders++
 			}
 		}
-		for i, e := range entries {
-			if e.TotalPoints == best {
-				probs[i] = Round(100/float64(leaders), 1)
+		for i, f := range finals {
+			if f == best {
+				wins[i] += 1 / float64(leaders)
 			}
+			above := 0
+			for _, g := range finals {
+				if g > f {
+					above++
+				}
+			}
+			if above < n {
+				topN[i]++
+			}
+			rankSum[i] += float64(above + 1)
 		}
-		return probs
+	}
+	finish := func(sims float64) leagueFinishes {
+		for i := range entries {
+			out.Win[i] = Round(wins[i]/sims*100, 1)
+			out.TopN[i] = Round(topN[i]/sims*100, 1)
+			out.ExpectedRank[i] = Round(rankSum[i]/sims, 2)
+		}
+		return out
+	}
+
+	// With nothing left to play, the standings are final.
+	if gwsRemaining <= 0 {
+		finals := make([]float64, len(entries))
+		for i, e := range entries {
+			finals[i] = float64(e.TotalPoints)
+		}
+		tally(finals)
+		return finish(1)
 	}
 
 	leagueMean, leagueVar := pooledScoreStats(entries)
@@ -168,31 +223,14 @@ func simulateLeagueWinners(entries []leagueSimEntry, gwsRemaining int, seed uint
 	}
 
 	rng := rand.New(rand.NewPCG(seed, uint64(gwsRemaining)))
-	wins := make([]float64, len(entries))
 	finals := make([]float64, len(entries))
 	for s := 0; s < leagueSimulations; s++ {
-		best := math.Inf(-1)
 		for i := range entries {
 			finals[i] = centre[i] + spread[i]*rng.NormFloat64()
-			best = math.Max(best, finals[i])
 		}
-		// Draws are continuous, so exact ties are rare, but share them.
-		leaders := 0
-		for i := range finals {
-			if finals[i] == best {
-				leaders++
-			}
-		}
-		for i := range finals {
-			if finals[i] == best {
-				wins[i] += 1 / float64(leaders)
-			}
-		}
+		tally(finals)
 	}
-	for i := range wins {
-		probs[i] = Round(wins[i]/leagueSimulations*100, 1)
-	}
-	return probs
+	return finish(leagueSimulations)
 }
 
 // pooledScoreStats is the mean and variance of every manager's gameweek
@@ -253,6 +291,11 @@ type LeagueWinChance struct {
 	TotalPoints      int     `json:"total_points"`
 	PointsFromLeader int     `json:"points_from_leader"`
 	WinProbability   float64 `json:"win_probability"`
+	// TopNProbability is the chance, in percent, of finishing in the top
+	// top_n places (see LeagueAnalysisResult.TopN); ExpectedRank is the
+	// mean finishing position across the simulations.
+	TopNProbability float64 `json:"top_n_probability"`
+	ExpectedRank    float64 `json:"expected_rank"`
 	// Basis is "own history (N gameweeks)", or "league average" when the
 	// history could not be fetched.
 	Basis string `json:"basis"`
@@ -270,6 +313,8 @@ type LeagueCallerRow struct {
 	// draw level by GW38.
 	RequiredPPGOverLeader float64 `json:"required_ppg_over_leader,omitempty"`
 	WinProbability        float64 `json:"win_probability"`
+	TopNProbability       float64 `json:"top_n_probability,omitempty"`
+	ExpectedRank          float64 `json:"expected_rank,omitempty"`
 	Note                  string  `json:"note,omitempty"`
 	// Gaps is the caller's gap to every other modelled manager (#53).
 	Gaps []LeagueGap `json:"gaps,omitempty"`

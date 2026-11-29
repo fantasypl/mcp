@@ -686,14 +686,20 @@ type NoChipsRemainingResult struct {
 type ChipStrategyResult struct {
 	Error string `json:"error,omitempty"`
 
-	TeamID          int                  `json:"team_id"`
-	Gameweek        int                  `json:"gameweek"`
-	ScanWindow      string               `json:"scan_window"`
-	ChipsRemaining  []string             `json:"chips_remaining"`
-	ChipsUsed       []ChipUsageDisplay   `json:"chips_used"`
-	Recommendations []any                `json:"recommendations"`
-	PendingDGWs     *PendingDGWsSummary  `json:"pending_dgws,omitempty"`
-	CommunityIntel  *ChipsCommunityIntel `json:"community_intel,omitempty"`
+	TeamID   int `json:"team_id"`
+	Gameweek int `json:"gameweek"`
+	// CurrentGameweek is FPL's current gameweek (the latest to have
+	// started); PlanningGameweek is the one this advice is for, the next
+	// deadline. The older Gameweek field is kept for compatibility: here it is the current gameweek.
+
+	CurrentGameweek  int                  `json:"current_gameweek"`
+	PlanningGameweek int                  `json:"planning_gameweek"`
+	ScanWindow       string               `json:"scan_window"`
+	ChipsRemaining   []string             `json:"chips_remaining"`
+	ChipsUsed        []ChipUsageDisplay   `json:"chips_used"`
+	Recommendations  []any                `json:"recommendations"`
+	PendingDGWs      *PendingDGWsSummary  `json:"pending_dgws,omitempty"`
+	CommunityIntel   *ChipsCommunityIntel `json:"community_intel,omitempty"`
 	// ChipPlaysByGW is keyed by gameweek number as a string, since JSON
 	// object keys are always strings — the internal map has int keys and
 	// json.dumps stringifies them the same way on encode.
@@ -1131,7 +1137,7 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 		lastScanned = scanGWs[len(scanGWs)-1]
 	}
 	result := &ChipStrategyResult{
-		TeamID: teamID, Gameweek: currentGW, ScanWindow: scanWindow,
+		TeamID: teamID, Gameweek: currentGW, CurrentGameweek: currentGW, PlanningGameweek: nextGW, ScanWindow: scanWindow,
 		ChipsRemaining: chipsRemainingDisplay, ChipsUsed: chipsUsedDisplay,
 		Recommendations: recommendations, PendingDGWs: pendingSummary, CommunityIntel: intelSummary,
 		ConfidenceScale: chipConfidenceScale,

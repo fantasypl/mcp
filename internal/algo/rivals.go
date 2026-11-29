@@ -36,14 +36,21 @@ type RivalTeamNotFoundError struct {
 }
 
 type RivalAnalysisResult struct {
-	LeagueID        int              `json:"league_id"`
-	LeagueName      string           `json:"league_name"`
-	TotalManagers   int              `json:"total_managers"`
-	Gameweek        int              `json:"gameweek"`
-	StandingsAsOfGW int              `json:"standings_as_of_gw"`
-	YourPosition    YourPosition     `json:"your_position"`
-	Rivals          []*RivalAnalysis `json:"rivals"`
-	Strategy        []string         `json:"strategy"`
+	LeagueID      int    `json:"league_id"`
+	LeagueName    string `json:"league_name"`
+	TotalManagers int    `json:"total_managers"`
+	Gameweek      int    `json:"gameweek"`
+	// CurrentGameweek is FPL's current gameweek (the latest to have
+	// started); PlanningGameweek is the one this advice is for, the next
+	// deadline. The older Gameweek field is kept for compatibility: here it is the planning gameweek once the current one
+	// has finished, and the current one while it is in progress.
+
+	CurrentGameweek  int              `json:"current_gameweek"`
+	PlanningGameweek int              `json:"planning_gameweek"`
+	StandingsAsOfGW  int              `json:"standings_as_of_gw"`
+	YourPosition     YourPosition     `json:"your_position"`
+	Rivals           []*RivalAnalysis `json:"rivals"`
+	Strategy         []string         `json:"strategy"`
 	// RivalSelection is "neighbours" (ranked within three places) or
 	// "chosen" (rival_team_ids and target_ranks).
 	RivalSelection string `json:"rival_selection"`
@@ -54,8 +61,8 @@ type YourPosition struct {
 	TotalPoints    int             `json:"total_points"`
 	GWPoints       int             `json:"gw_points"`
 	TeamName       string          `json:"team_name"`
-	GameweekPoints []GameweekScore `json:"gameweek_points,omitempty"`
-	ChipsUsed      []fpl.ChipUsed  `json:"chips_used,omitempty"`
+	GameweekPoints []GameweekScore `json:"gameweek_points"`
+	ChipsUsed      []fpl.ChipUsed  `json:"chips_used"`
 }
 
 type RivalAnalysis struct {
@@ -80,12 +87,17 @@ type RivalAnalysis struct {
 	// still marshals as "[]" (matching a closest rival who simply made no
 	// recent transfers). Plain omitempty on a slice can't tell those two
 	// cases apart — both a nil and an empty slice are "empty" to it.
-	RecentTransfers    *[]FormattedTransfer `json:"recent_transfers,omitempty"`
-	TransferPrediction *TransferPrediction  `json:"transfer_prediction,omitempty"`
+	//
+	// Both keys are always present, so every rival row has the same shape:
+	// null means the extra fetch didn't cover this rival, and
+	// DetailsIncluded says so.
+	RecentTransfers    *[]FormattedTransfer `json:"recent_transfers"`
+	TransferPrediction *TransferPrediction  `json:"transfer_prediction"`
+	DetailsIncluded    bool                 `json:"details_included"`
 
-	// From the season history; omitted when it can't be fetched.
-	GameweekPoints []GameweekScore `json:"gameweek_points,omitempty"`
-	ChipsUsed      []fpl.ChipUsed  `json:"chips_used,omitempty"`
+	// From the season history; [] when it can't be fetched.
+	GameweekPoints []GameweekScore `json:"gameweek_points"`
+	ChipsUsed      []fpl.ChipUsed  `json:"chips_used"`
 }
 
 type CaptainComparison struct {
@@ -637,6 +649,7 @@ func (e *Engine) RivalAnalysisWith(ctx context.Context, leagueID, teamID int, se
 			picks = rp.Picks
 		}
 		rival.TransferPrediction = predictNextMove(picks, playersByID, teams, fixtureMap, bootstrap)
+		rival.DetailsIncluded = true
 	}
 
 	strategy := buildRivalStrategy(rivalAnalyses)
@@ -644,12 +657,12 @@ func (e *Engine) RivalAnalysisWith(ctx context.Context, leagueID, teamID int, se
 	// Per-gameweek points and chips, best-effort: a failed history fetch
 	// just leaves the fields out.
 	for _, r := range rivalAnalyses {
+		r.GameweekPoints, r.ChipsUsed = []GameweekScore{}, []fpl.ChipUsed{}
 		if h, err := e.client.TeamHistory(ctx, r.TeamID); err == nil {
 			r.GameweekPoints, r.ChipsUsed = gameweekScores(h), chipsPlayed(h)
 		}
 	}
-	var yourPoints []GameweekScore
-	var yourChips []fpl.ChipUsed
+	yourPoints, yourChips := []GameweekScore{}, []fpl.ChipUsed{}
 	if h, err := e.client.TeamHistory(ctx, teamID); err == nil {
 		yourPoints, yourChips = gameweekScores(h), chipsPlayed(h)
 	}
@@ -668,7 +681,7 @@ func (e *Engine) RivalAnalysisWith(ctx context.Context, leagueID, teamID int, se
 
 	return &RivalAnalysisResult{
 		LeagueID: leagueID, LeagueName: leagueName, TotalManagers: len(standings),
-		Gameweek: planningGW, StandingsAsOfGW: currentGW,
+		Gameweek: planningGW, CurrentGameweek: currentGW, PlanningGameweek: nextGW, StandingsAsOfGW: currentGW,
 		YourPosition: YourPosition{
 			Rank: userStanding.Rank, TotalPoints: userStanding.Total,
 			GWPoints: userStanding.EventTotal, TeamName: userStanding.EntryName,
@@ -764,11 +777,21 @@ func buildRivalStrategy(rivals []*RivalAnalysis) []string {
 		if len(diffs) > 2 {
 			diffs = diffs[:2]
 		}
+		// PointGap is your total minus theirs, so a haul from a player
+		// they don't own narrows the gap when you're behind and widens
+		// your lead when you're ahead.
+		effect := "puts you ahead"
+		switch {
+		case r.PointGap < 0:
+			effect = "narrows the gap"
+		case r.PointGap > 0:
+			effect = "widens your lead"
+		}
 		for _, d := range diffs {
 			if d.Form >= 5.0 {
 				tips = append(tips, fmt.Sprintf(
-					"Your differential %s (form %s) isn't in %s's squad — a haul here widens the gap.",
-					d.Name, FloatStr(d.Form), r.ManagerName,
+					"Your differential %s (form %s) isn't in %s's squad — a haul here %s.",
+					d.Name, FloatStr(d.Form), r.ManagerName, effect,
 				))
 				break
 			}

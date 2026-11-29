@@ -1,6 +1,8 @@
 {
   "team_id": 999001,
   "gameweek": 1,
+  "current_gameweek": 1,
+  "planning_gameweek": 2,
   "scan_window": "GW2-GW11",
   "chips_remaining": [
     "Wildcard",

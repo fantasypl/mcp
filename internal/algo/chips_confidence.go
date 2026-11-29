@@ -293,7 +293,7 @@ func (e *Engine) ChipStrategyWith(ctx context.Context, teamID int, leagueID *int
 			missing++
 			continue
 		}
-		var remaining []string
+		remaining := []string{}
 		for _, c := range chipsRemaining(h.Chips, res.Gameweek) {
 			remaining = append(remaining, displayName(c))
 		}
