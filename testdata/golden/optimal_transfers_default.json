@@ -5,14 +5,14 @@
   "budget_m": 100.5,
   "budget_note": "Budget is FPL's own reported total team value (squad + bank) as of your most recent recorded gameweek.",
   "pool_note": "Considered the top 24/60/60/36 GKP/DEF/MID/FWD candidates by projected points, plus every player already in your squad — a near-optimal, not certified-optimal-over-every-player, approximation needed to keep the search tractable.",
-  "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out.",
+  "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out. Each player's projection is the same per-fixture estimate pick_xi and fpl_manager_hub use (season points per game scaled by starts share, fixture difficulty, venue and chance of playing), summed over the window; it does not use form.",
   "best_note": "best marks the option with the highest net projected points, not the lowest risk. confidence rates how far each option's incoming players can be trusted (share of available minutes played, and goal involvements versus expected), and safest marks the most reliable option.",
   "options": [
     {
       "num_transfers": 1,
       "hit_cost": 0,
-      "projected_points": 94.3,
-      "net_projected_points": 94.3,
+      "projected_points": 235.72,
+      "net_projected_points": 235.72,
       "optimal": true,
       "best": true,
       "confidence": "medium",
@@ -21,6 +21,28 @@
       ],
       "safest": true,
       "total_cost_m": 97,
+      "budget_left_m": 3.5,
+      "idle_cash_note": "3.5m is left unspent. A follow-up transfer could use it: J.Timber (ARS) out, Guéhi (MCI) in, for 0.0m more and +22.06 projected points over the window. With a free transfer next gameweek that costs no hit.",
+      "follow_up_upgrade": {
+        "out": {
+          "id": 5,
+          "name": "J.Timber",
+          "team": "ARS",
+          "position": "DEF",
+          "cost_m": 6.5,
+          "projected_points": 0
+        },
+        "in": {
+          "id": 388,
+          "name": "Guéhi",
+          "team": "MCI",
+          "position": "DEF",
+          "cost_m": 6,
+          "projected_points": 28.32
+        },
+        "projected_gain": 22.06,
+        "extra_cost_m": 0
+      },
       "transfers_out": [
         {
           "id": 134,
@@ -28,7 +50,7 @@
           "team": "BHA",
           "position": "MID",
           "cost_m": 4.5,
-          "projected_points": 2.14
+          "projected_points": 5.35
         }
       ],
       "transfers_in": [
@@ -38,7 +60,7 @@
           "team": "MCI",
           "position": "MID",
           "cost_m": 8.5,
-          "projected_points": 12.22
+          "projected_points": 30.54
         }
       ]
     }

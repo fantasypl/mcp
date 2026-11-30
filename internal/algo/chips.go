@@ -3,6 +3,7 @@ package algo
 import (
 	"context"
 	"fmt"
+	"slices"
 	"sort"
 	"strconv"
 	"strings"
@@ -187,6 +188,9 @@ type gwChipStats struct {
 	avgFDR            float64
 	fixtureCount      int
 	fixtureMap        map[int][]TeamFixture
+	// projected is every player's next-gameweek projection for this
+	// gameweek (projectNextGameweek: 0 for a blank, doubled for a double).
+	projected map[int]float64
 }
 
 func inIntSlice(s []int, v int) bool {
@@ -202,9 +206,15 @@ func inIntSlice(s []int, v int) bool {
 // available, the bench will be rebuilt specifically for this gameweek, so
 // the score is based on the gameweek's raw potential (DGW teams, fixture
 // count) rather than the *current* bench, which is about to be replaced.
+//
+// Without a Wildcard the bench is the bench, so the score is what Bench
+// Boost actually adds: the four bench players' projected points that week
+// (projectNextGameweek, so a blank scores 0 and a double counts twice). A
+// bench player whose club has a postponed fixture that may land in this
+// gameweek earns half a second game, as an expected value.
 func scoreBBForGW(stats *gwChipStats, benchPlayers []*fpl.Player, hasWildcard bool) float64 {
-	score := 0.0
 	if hasWildcard {
+		score := 0.0
 		score += float64(stats.dgwTeams) * 8.0
 		score += float64(len(stats.predictedDGWTeams)) * 4.0
 		score += float64(stats.fixtureCount) * 1.5
@@ -212,82 +222,117 @@ func scoreBBForGW(stats *gwChipStats, benchPlayers []*fpl.Player, hasWildcard bo
 		return score
 	}
 
+	score := 0.0
 	for _, p := range benchPlayers {
-		fixes := stats.fixtureMap[p.Team]
-		if len(fixes) > 0 {
-			fixtureBonus := float64(len(fixes)) * 3.0
-			sum := 0.0
-			for _, f := range fixes {
-				sum += f.FDR
-			}
-			fdrScore := (5 - sum/float64(len(fixes))) * 2.0
-			score += fixtureBonus + fdrScore
-		}
-		if inIntSlice(stats.predictedDGWTeams, p.Team) {
-			score += 2.5
+		pts := stats.projected[p.ID]
+		score += pts
+		if inIntSlice(stats.predictedDGWTeams, p.Team) && len(stats.fixtureMap[p.Team]) < 2 {
+			score += pts * 0.5
 		}
 	}
-	score += float64(stats.dgwTeams) * 3.0
-	score += float64(len(stats.predictedDGWTeams)) * 2.0
 	return score
 }
 
-// scoreFHForGW scores a gameweek for Free Hit — dominated by how many teams
-// are blanking, since that's exactly when a squad full of non-playing
-// players needs a one-week total rebuild.
-func scoreFHForGW(stats *gwChipStats) float64 {
-	score := 0.0
-	switch {
-	case stats.blankTeams >= 10:
-		score += float64(stats.blankTeams) * 10.0
-	case stats.blankTeams >= 4:
-		score += float64(stats.blankTeams) * 7.0
-	default:
-		score += float64(stats.blankTeams) * 3.0
+// scoreFHForGW scores a gameweek for Free Hit: the projected points a
+// one-week squad would add over the manager's own best XI that week.
+//
+// The one-week squad is the best-projected players for that gameweek, at
+// most three per club, in a valid formation (chooseLineup). It ignores the
+// budget, so it is an upper bound on the gain; the bias is the same every
+// week, so it still ranks gameweeks fairly, which is all chip_score is for.
+// A week where several of the manager's starters blank, or where doubles
+// are concentrated in clubs the squad doesn't own, stands out.
+func scoreFHForGW(stats *gwChipStats, squad []*fpl.Player, allPlayers []fpl.Player) float64 {
+	own := make([]OptimalSquadSlot, 0, len(squad))
+	for _, p := range squad {
+		own = append(own, OptimalSquadSlot{ID: p.ID, Position: PositionMap[p.ElementType], ProjectedPoints: stats.projected[p.ID]})
 	}
+	gain := bestXIPoints(templateSquadForGW(stats, allPlayers)) - bestXIPoints(own)
+	return max(0, gain)
+}
 
-	score += float64(stats.dgwTeams) * 3.0
-	score += float64(len(stats.predictedDGWTeams)) * 2.0
+// bestXIPoints is the projected points of the best XI chooseLineup finds in a
+// squad.
+func bestXIPoints(squad []OptimalSquadSlot) float64 {
+	l := chooseLineup(squad)
+	byID := make(map[int]float64, len(squad))
+	for _, s := range squad {
+		byID[s.ID] = s.ProjectedPoints
+	}
+	total := 0.0
+	for _, id := range l.XI {
+		total += byID[id]
+	}
+	return total
+}
 
-	var fdrs []float64
-	for _, fixes := range stats.fixtureMap {
-		for _, f := range fixes {
-			fdrs = append(fdrs, f.FDR)
+// templateSquadForGW picks, for one gameweek, the best-projected 2
+// goalkeepers, 5 defenders, 5 midfielders and 3 forwards, at most three
+// per club, greedily by projection. Budget is ignored (see scoreFHForGW).
+func templateSquadForGW(stats *gwChipStats, allPlayers []fpl.Player) []OptimalSquadSlot {
+	idx := make([]int, len(allPlayers))
+	for i := range idx {
+		idx[i] = i
+	}
+	sort.SliceStable(idx, func(a, b int) bool {
+		pa, pb := stats.projected[allPlayers[idx[a]].ID], stats.projected[allPlayers[idx[b]].ID]
+		if pa != pb {
+			return pa > pb
+		}
+		return allPlayers[idx[a]].ID < allPlayers[idx[b]].ID
+	})
+	need := map[string]int{"GKP": 2, "DEF": 5, "MID": 5, "FWD": 3}
+	perClub := map[int]int{}
+	out := make([]OptimalSquadSlot, 0, 15)
+	for _, i := range idx {
+		p := &allPlayers[i]
+		pos := PositionMap[p.ElementType]
+		if need[pos] == 0 || perClub[p.Team] == maxPlayersPerClub {
+			continue
+		}
+		need[pos]--
+		perClub[p.Team]++
+		out = append(out, OptimalSquadSlot{ID: p.ID, Position: pos, ProjectedPoints: stats.projected[p.ID]})
+		if len(out) == 15 {
+			break
 		}
 	}
-	if len(fdrs) > 0 {
-		sum := 0.0
-		for _, f := range fdrs {
-			sum += (f - 3) * (f - 3)
-		}
-		score += (sum / float64(len(fdrs))) * 1.5
-	}
-	return score
+	return out
 }
 
 // scoreTCForGW scores a gameweek for Triple Captain: the ceiling is whoever
-// the best captain option is, doubled again if they have a double gameweek
-// — a DGW captain effectively triples rather than doubles their output.
-func scoreTCForGW(e *Engine, stats *gwChipStats, allPlayers []fpl.Player) (float64, *fpl.Player) {
+// the best captain option in the manager's own squad is, doubled again if
+// they have a double gameweek — a DGW captain effectively triples rather
+// than doubles their output.
+//
+// Only squad players are ranked: Triple Captain is played on someone the
+// manager owns, so a better captain elsewhere in the game is not an option
+// (tool bug 7, where it suggested an unowned player).
+func scoreTCForGW(e *Engine, stats *gwChipStats, squad []*fpl.Player) (float64, *fpl.Player, float64) {
 	topScore := -999.0
 	var topPlayer *fpl.Player
+	topCaptainScore := 0.0
 
-	for i := range allPlayers {
-		p := &allPlayers[i]
+	for _, p := range squad {
 		fixes := stats.fixtureMap[p.Team]
 		captainScore := e.scorePlayer(p, fixes)
+		chipScore := captainScore
 
 		switch {
 		case len(fixes) >= 2:
-			captainScore *= 2.0
+			chipScore *= 2.0
 		case inIntSlice(stats.predictedDGWTeams, p.Team):
-			captainScore *= 1.6
+			chipScore *= 1.6
 		}
 
-		if captainScore > topScore {
-			topScore = captainScore
+		if chipScore > topScore {
+			topScore = chipScore
 			topPlayer = p
+			topCaptainScore = captainScore
 		}
+	}
+	if topPlayer == nil {
+		return 0, nil, 0
 	}
 
 	dgwMult := 1.0
@@ -297,7 +342,7 @@ func scoreTCForGW(e *Engine, stats *gwChipStats, allPlayers []fpl.Player) (float
 	if len(stats.predictedDGWTeams) > 0 {
 		dgwMult += float64(len(stats.predictedDGWTeams)) * 0.1
 	}
-	return topScore * dgwMult, topPlayer
+	return topScore * dgwMult, topPlayer, topCaptainScore
 }
 
 // scoreWCForGW scores a gameweek for Wildcard. Its value is overwhelmingly
@@ -385,6 +430,9 @@ type chipAssignment struct {
 	gw       int
 	score    float64
 	tcPlayer *fpl.Player
+	// tcCaptainScore is tcPlayer's captain_score for the gameweek, before
+	// any double-gameweek multiplier.
+	tcCaptainScore float64
 }
 
 // findOptimalChipAssignment searches for the gameweek-to-chip assignment
@@ -403,6 +451,7 @@ type chipAssignment struct {
 // recommendations can show the alternatives (#54).
 func findOptimalChipAssignment(chipsRemaining map[string]bool, scanGWs []int, gwStats map[int]*gwChipStats, benchPlayers, squadPlayers []*fpl.Player, allPlayers []fpl.Player, e *Engine) (map[string]chipAssignment, map[string]map[int]chipAssignment) {
 	hasWildcard := chipsRemaining["wildcard"]
+	wholeSquad := append(append([]*fpl.Player{}, squadPlayers...), benchPlayers...)
 
 	bbScores := map[int]float64{}
 	fhScores := map[int]float64{}
@@ -414,11 +463,11 @@ func findOptimalChipAssignment(chipsRemaining map[string]bool, scanGWs []int, gw
 			bbScores[gw] = scoreBBForGW(stats, benchPlayers, hasWildcard)
 		}
 		if chipsRemaining["freehit"] {
-			fhScores[gw] = scoreFHForGW(stats)
+			fhScores[gw] = scoreFHForGW(stats, wholeSquad, allPlayers)
 		}
 		if chipsRemaining["3xc"] {
-			score, player := scoreTCForGW(e, stats, allPlayers)
-			tcResults[gw] = chipAssignment{gw: gw, score: score, tcPlayer: player}
+			score, player, cs := scoreTCForGW(e, stats, wholeSquad)
+			tcResults[gw] = chipAssignment{gw: gw, score: score, tcPlayer: player, tcCaptainScore: cs}
 		}
 	}
 
@@ -492,36 +541,65 @@ func findOptimalChipAssignment(chipsRemaining map[string]bool, scanGWs []int, gw
 		return result, tables
 	}
 
-	// Multiple chips: cap the search space to each chip's top-5 candidate
-	// gameweeks (by its own independent score) and brute-force every
-	// combination that doesn't double-book a gameweek — at most 5^4 = 625
-	// combinations, negligible.
+	// Multiple chips: brute-force every assignment of chips to distinct
+	// gameweeks in the scan window, at most 10*9*8*7 = 5,040.
+	//
+	// The chips' scores are in different units (Bench Boost and Free Hit
+	// in projected points, Triple Captain in captain_score, Wildcard in
+	// its own strategic points), so summing them raw would let whichever
+	// chip has the biggest numbers decide every other chip's week. Each
+	// score is therefore taken as a share of that chip's own best week
+	// (1.0 at its best, 0 at or below zero), and the search maximises the
+	// sum of shares: the schedule that loses least against each chip's
+	// ideal week.
 	candidates := make(map[string][]int, len(chips))
+	bestByChip := make(map[string]float64, len(chips))
 	for _, chip := range chips {
 		scores := scoresFor(chip)
-		// Built by walking scanGWs (ascending), not by ranging over the
-		// scores map — Go map iteration is randomised, and the stable sort
-		// below only preserves tie-order correctly if its *input* order is
-		// deterministic. Sorting the score keys, which
-		// iterates in dict insertion order — itself scan_gws order, since
-		// every score map here was built by looping scan_gws.
 		gws := make([]int, 0, len(scores))
 		for _, gw := range scanGWs {
-			if _, ok := scores[gw]; ok {
+			if v, ok := scores[gw]; ok {
 				gws = append(gws, gw)
+				bestByChip[chip] = max(bestByChip[chip], v)
 			}
 		}
-		sort.SliceStable(gws, func(i, j int) bool { return scores[gws[i]] > scores[gws[j]] })
-		if len(gws) > 5 {
-			gws = gws[:5]
-		}
 		candidates[chip] = gws
+	}
+	share := func(chip string, score float64) float64 {
+		if bestByChip[chip] <= 0 || score <= 0 {
+			return 0
+		}
+		return score / bestByChip[chip]
+	}
+
+	// Wildcard's score depends on where Bench Boost and Free Hit land (the
+	// Wildcard-then-Bench-Boost combo), so it is searched last and scored
+	// against the weeks this assignment actually gives them, not their
+	// independent best weeks.
+	slices.SortStableFunc(chips, func(a, b string) int {
+		switch {
+		case a == "wildcard" && b != "wildcard":
+			return 1
+		case b == "wildcard" && a != "wildcard":
+			return -1
+		}
+		return 0
+	})
+	current := make(map[string]chipAssignment, len(chips))
+	usedGWs := make(map[int]bool, len(chips))
+	wcScoreGiven := func(gw int) float64 {
+		var bb, fh *int
+		if a, ok := current["bboost"]; ok {
+			bb = ptr(a.gw)
+		}
+		if a, ok := current["freehit"]; ok {
+			fh = ptr(a.gw)
+		}
+		return scoreWCForGW(gwStats[gw], squadPlayers, bb, fh, chipsRemaining, gw, gwStats)
 	}
 
 	best := make(map[string]chipAssignment)
 	bestTotal := -999.0
-	current := make(map[string]chipAssignment, len(chips))
-	usedGWs := make(map[int]bool, len(chips))
 
 	var search func(idx int, runningTotal float64)
 	search = func(idx int, runningTotal float64) {
@@ -542,19 +620,37 @@ func findOptimalChipAssignment(chipsRemaining map[string]bool, scanGWs []int, gw
 				continue
 			}
 			var a chipAssignment
-			if chip == "3xc" {
+			switch chip {
+			case "3xc":
 				a = tcResults[gw]
-			} else {
+			case "wildcard":
+				a = chipAssignment{gw: gw, score: wcScoreGiven(gw)}
+			default:
 				a = chipAssignment{gw: gw, score: scores[gw]}
 			}
 			current[chip] = a
 			usedGWs[gw] = true
-			search(idx+1, runningTotal+a.score)
+			search(idx+1, runningTotal+share(chip, a.score))
 			delete(usedGWs, gw)
 			delete(current, chip)
 		}
 	}
 	search(0, 0.0)
+
+	// Rescore Wildcard's table against the weeks the schedule gives Bench
+	// Boost and Free Hit, so its confidence and runner-up compare the same
+	// combo the recommendation describes.
+	if _, ok := best["wildcard"]; ok {
+		for k, v := range best {
+			current[k] = v
+		}
+		delete(current, "wildcard")
+		table := make(map[int]chipAssignment, len(scanGWs))
+		for _, gw := range scanGWs {
+			table[gw] = chipAssignment{gw: gw, score: wcScoreGiven(gw)}
+		}
+		tables["wildcard"] = table
+	}
 
 	return best, tables
 }
@@ -590,18 +686,39 @@ type NoChipsRemainingResult struct {
 type ChipStrategyResult struct {
 	Error string `json:"error,omitempty"`
 
-	TeamID          int                  `json:"team_id"`
-	Gameweek        int                  `json:"gameweek"`
-	ScanWindow      string               `json:"scan_window"`
-	ChipsRemaining  []string             `json:"chips_remaining"`
-	ChipsUsed       []ChipUsageDisplay   `json:"chips_used"`
-	Recommendations []any                `json:"recommendations"`
-	PendingDGWs     *PendingDGWsSummary  `json:"pending_dgws,omitempty"`
-	CommunityIntel  *ChipsCommunityIntel `json:"community_intel,omitempty"`
+	TeamID   int `json:"team_id"`
+	Gameweek int `json:"gameweek"`
+	// CurrentGameweek is FPL's current gameweek (the latest to have
+	// started); PlanningGameweek is the one this advice is for, the next
+	// deadline. The older Gameweek field is kept for compatibility: here it is the current gameweek.
+
+	CurrentGameweek  int                  `json:"current_gameweek"`
+	PlanningGameweek int                  `json:"planning_gameweek"`
+	ScanWindow       string               `json:"scan_window"`
+	ChipsRemaining   []string             `json:"chips_remaining"`
+	ChipsUsed        []ChipUsageDisplay   `json:"chips_used"`
+	Recommendations  []any                `json:"recommendations"`
+	PendingDGWs      *PendingDGWsSummary  `json:"pending_dgws,omitempty"`
+	CommunityIntel   *ChipsCommunityIntel `json:"community_intel,omitempty"`
 	// ChipPlaysByGW is keyed by gameweek number as a string, since JSON
 	// object keys are always strings — the internal map has int keys and
 	// json.dumps stringifies them the same way on encode.
+	//
+	// Deprecated: JSON sorts object keys as strings (1, 10, 2, ...). Use
+	// ChipPlays, the same data in gameweek order.
 	ChipPlaysByGW map[string]map[string]int `json:"chip_plays_by_gw,omitempty"`
+	// ChipPlays is how many managers played each chip, per gameweek, in
+	// gameweek order.
+	ChipPlays []ChipPlaysGW `json:"chip_plays,omitempty"`
+
+	// UseOrLose is set while the first half's chips are in play: how many
+	// gameweeks are left before they expire after GW19.
+	UseOrLose *ChipUseOrLose `json:"use_or_lose,omitempty"`
+	// Schedule is the recommended gameweek for each remaining chip, one
+	// chip per gameweek, in gameweek order. ScheduleBasis says how it was
+	// chosen.
+	Schedule      []ChipScheduleEntry `json:"schedule"`
+	ScheduleBasis string              `json:"schedule_basis"`
 
 	// ConfidenceScale documents chip_score and confidence (#54).
 	ConfidenceScale string `json:"confidence_scale"`
@@ -612,6 +729,64 @@ type ChipStrategyResult struct {
 	// this half of the season.
 	LeagueChips     []LeagueChipsRow `json:"league_chips,omitempty"`
 	LeagueChipsNote string           `json:"league_chips_note,omitempty"`
+}
+
+// ChipPlaysGW is one gameweek's chip plays across all managers.
+type ChipPlaysGW struct {
+	Gameweek int            `json:"gameweek"`
+	Plays    map[string]int `json:"plays"`
+}
+
+// ChipUseOrLose is the deadline for the first half's chips.
+type ChipUseOrLose struct {
+	DeadlineGameweek int      `json:"deadline_gameweek"`
+	GameweeksLeft    int      `json:"gameweeks_left"`
+	ChipsLeft        []string `json:"chips_left"`
+	// Warning is set when the chips left nearly fill, or overfill, the
+	// gameweeks left, since only one chip can be played per gameweek.
+	Warning string `json:"warning,omitempty"`
+}
+
+// ChipScheduleEntry is one chip in the joint schedule.
+type ChipScheduleEntry struct {
+	Gameweek  int     `json:"gameweek"`
+	Chip      string  `json:"chip"`
+	ChipCode  string  `json:"chip_code"`
+	ChipScore float64 `json:"chip_score"`
+}
+
+// chipScheduleBasis states how Schedule is chosen.
+const chipScheduleBasis = "Joint schedule: every remaining chip gets its own gameweek in the scan window (one chip per gameweek, first-half chips by GW19). Because each chip's chip_score has its own units, the schedule maximises the sum of each chip's score as a share of that chip's own best gameweek, so no chip's larger numbers decide the others' weeks. Wildcard is scored against the weeks the schedule gives Bench Boost and Free Hit, so a Wildcard-then-Bench-Boost pairing is kept together."
+
+// chipUseOrLose builds the first-half deadline warning, or returns nil
+// once the second half has started.
+func chipUseOrLose(nextGW int, chipsLeft []string) *ChipUseOrLose {
+	const deadline = 19
+	if nextGW > deadline || len(chipsLeft) == 0 {
+		return nil
+	}
+	left := deadline - nextGW + 1
+	u := &ChipUseOrLose{DeadlineGameweek: deadline, GameweeksLeft: left, ChipsLeft: chipsLeft}
+	n := len(chipsLeft)
+	switch {
+	case n > left:
+		u.Warning = fmt.Sprintf("%d chips left but only %d gameweeks before they expire after GW%d: with one chip per gameweek, %d will be lost.", n, left, deadline, n-left)
+	case n == left:
+		u.Warning = fmt.Sprintf("%d chips left and %d gameweeks before they expire after GW%d: every remaining gameweek needs a chip, or one is lost.", n, left, deadline)
+	case n == left-1:
+		u.Warning = fmt.Sprintf("%d chips left and %d gameweeks before they expire after GW%d: only one gameweek can go without a chip.", n, left, deadline)
+	}
+	return u
+}
+
+// chipSchedule lists the assignment in gameweek order.
+func chipSchedule(assignment map[string]chipAssignment) []ChipScheduleEntry {
+	out := make([]ChipScheduleEntry, 0, len(assignment))
+	for code, a := range assignment {
+		out = append(out, ChipScheduleEntry{Gameweek: a.gw, Chip: displayName(code), ChipCode: code, ChipScore: Round(a.score, 1)})
+	}
+	slices.SortFunc(out, func(a, b ChipScheduleEntry) int { return a.Gameweek - b.Gameweek })
+	return out
 }
 
 type BBoostGWDetails struct {
@@ -636,6 +811,9 @@ type SuggestedCaptain struct {
 	Name string  `json:"name"`
 	Team string  `json:"team"`
 	Form float64 `json:"form"`
+	// CaptainScore is captain_pick's score for this player in the
+	// recommended gameweek, before any double-gameweek multiplier.
+	CaptainScore float64 `json:"captain_score"`
 }
 
 type TCRecommendation struct {
@@ -705,10 +883,13 @@ type ChipsCommunityIntel struct {
 	PredictedBGWs map[string]SourcedMention `json:"predicted_bgws,omitempty"`
 	Sources       []string                  `json:"sources,omitempty"`
 	SourceErrors  []string                  `json:"source_errors,omitempty"`
+	// ValidationNotes says what was left out or downgraded when the
+	// scraped intel was checked against this season's clubs and fixtures.
+	ValidationNotes []string `json:"validation_notes,omitempty"`
 }
 
 func (c *ChipsCommunityIntel) empty() bool {
-	return c == nil || (len(c.PredictedDGWs) == 0 && len(c.PredictedBGWs) == 0 && len(c.Sources) == 0 && len(c.SourceErrors) == 0)
+	return c == nil || (len(c.PredictedDGWs) == 0 && len(c.PredictedBGWs) == 0 && len(c.Sources) == 0 && len(c.SourceErrors) == 0 && len(c.ValidationNotes) == 0)
 }
 
 // ChipStrategy recommends which of the remaining chips to play, and when.
@@ -806,10 +987,14 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 
 	// Community intel is best-effort: a source being down or slow must never
 	// break chip strategy, only narrow it back to API-only predictions.
+	//
+	// The scraped intel is validated against this season's clubs and FPL's
+	// own fixture list before anything uses it (see chips_intel.go).
 	var communityIntel *CommunityIntel
-	if ci, err := e.IntelFetcher.Fetch(ctx); err == nil {
-		communityIntel = ci
-		likelyDGWGWs = mergeLikelyDGWWithIntel(likelyDGWGWs, ci, teams)
+	var intelNotes []string
+	if ci, err := e.IntelFetcher.Fetch(ctx); err == nil && ci != nil {
+		communityIntel, intelNotes = validateCommunityIntel(ci, teams, fixtures, nextGW)
+		likelyDGWGWs = mergeLikelyDGWWithIntel(likelyDGWGWs, communityIntel, teams)
 	}
 
 	predictedBlankTeams := make(map[int][]int) // gw -> team IDs
@@ -838,6 +1023,7 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 	}
 
 	gwStats := make(map[int]*gwChipStats, len(scanGWs))
+	gamesPlayed := teamGamesPlayed(fixtures)
 	for _, gw := range scanGWs {
 		dgwTeams := countDGWTeams(fixtures, gw)
 		blankTeams := countBlankingTeams(fixtures, gw, allTeamIDs)
@@ -860,10 +1046,21 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 			}
 		}
 
+		window := buildProjectionWindow(fixtures, gw, 1)
+		projected := make(map[int]float64, len(bootstrap.Elements))
+		for i := range bootstrap.Elements {
+			p := &bootstrap.Elements[i]
+			if inIntSlice(predictedBlankTeams[gw], p.Team) {
+				projected[p.ID] = 0 // validated community intel says the club blanks
+				continue
+			}
+			projected[p.ID] = projectNextGameweek(p, window[p.Team], gamesPlayed[p.Team])
+		}
+
 		gwStats[gw] = &gwChipStats{
 			dgwTeams: dgwTeams, predictedDGWTeams: predictedDGW,
 			blankTeams: blankTeams + extraBlanks, avgFDR: avgFDR,
-			fixtureCount: fixCount, fixtureMap: fixtureMap,
+			fixtureCount: fixCount, fixtureMap: fixtureMap, projected: projected,
 		}
 	}
 
@@ -910,6 +1107,7 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 	if communityIntel != nil {
 		s := &ChipsCommunityIntel{
 			Sources: communityIntel.SourcesChecked, SourceErrors: communityIntel.Errors,
+			ValidationNotes: intelNotes,
 		}
 		if len(communityIntel.DGWs) > 0 {
 			s.PredictedDGWs = communityIntel.DGWs
@@ -939,11 +1137,14 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 		lastScanned = scanGWs[len(scanGWs)-1]
 	}
 	result := &ChipStrategyResult{
-		TeamID: teamID, Gameweek: currentGW, ScanWindow: scanWindow,
+		TeamID: teamID, Gameweek: currentGW, CurrentGameweek: currentGW, PlanningGameweek: nextGW, ScanWindow: scanWindow,
 		ChipsRemaining: chipsRemainingDisplay, ChipsUsed: chipsUsedDisplay,
 		Recommendations: recommendations, PendingDGWs: pendingSummary, CommunityIntel: intelSummary,
 		ConfidenceScale: chipConfidenceScale,
-		SeasonOutlook:   seasonOutlook(fixtures, lastScanned+1, allTeamIDs),
+		UseOrLose:       chipUseOrLose(nextGW, chipsRemainingDisplay),
+		Schedule:        chipSchedule(assignment),
+		ScheduleBasis:   chipScheduleBasis,
+		SeasonOutlook:   seasonOutlook(fixtures, lastScanned+1, allTeamIDs, communityIntel),
 	}
 
 	// Chip usage trends: both the scanned upcoming window and every finished
@@ -978,6 +1179,10 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 	}
 	if len(chipPlaysByGW) > 0 {
 		result.ChipPlaysByGW = chipPlaysByGW
+		for _, key := range sortedGWKeys(chipPlaysByGW) {
+			gw, _ := strconv.Atoi(key)
+			result.ChipPlays = append(result.ChipPlays, ChipPlaysGW{Gameweek: gw, Plays: chipPlaysByGW[key]})
+		}
 	}
 
 	return result, nil
@@ -1113,7 +1318,7 @@ func buildTCRecommendation(a chipAssignment, stats *gwChipStats, teams map[int]*
 	var parts []string
 	if a.tcPlayer != nil {
 		team := shortName(teams[a.tcPlayer.Team])
-		parts = append(parts, fmt.Sprintf("Best captain option is %s (%s)", a.tcPlayer.WebName, team))
+		parts = append(parts, fmt.Sprintf("Best captain option in your squad is %s (%s), captain_score %s", a.tcPlayer.WebName, team, FloatStr(Round(a.tcCaptainScore, 2))))
 		fixes := stats.fixtureMap[a.tcPlayer.Team]
 		switch {
 		case len(fixes) > 1:
@@ -1140,7 +1345,7 @@ func buildTCRecommendation(a chipAssignment, stats *gwChipStats, teams map[int]*
 	if a.tcPlayer != nil {
 		rec.SuggestedCaptain = &SuggestedCaptain{
 			ID: a.tcPlayer.ID, Name: a.tcPlayer.WebName, Team: shortName(teams[a.tcPlayer.Team]),
-			Form: a.tcPlayer.Form.Float(),
+			Form: a.tcPlayer.Form.Float(), CaptainScore: Round(a.tcCaptainScore, 2),
 		}
 	}
 	return rec
@@ -1160,9 +1365,7 @@ func buildFreeHitRecommendation(a chipAssignment, stats *gwChipStats) *FreeHitRe
 	if len(stats.predictedDGWTeams) > 0 {
 		parts = append(parts, fmt.Sprintf("%d teams likely to have DGW", len(stats.predictedDGWTeams)))
 	}
-	if len(parts) == 0 {
-		parts = append(parts, "best fixture variance for squad optimization")
-	}
+	parts = append(parts, fmt.Sprintf("a one-week squad projects about %s more points than your best XI this gameweek (budget not applied, so an upper bound)", FloatStr(Round(a.score, 1))))
 
 	return &FreeHitRecommendation{
 		Chip: "Free Hit", ChipCode: "freehit", RecommendedGameweek: a.gw,

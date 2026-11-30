@@ -53,11 +53,16 @@ type TransferROIGameweek struct {
 
 // TransferROISummary totals every transfer's return.
 type TransferROISummary struct {
-	ThroughGameweek       int                   `json:"through_gameweek"` // last finished gameweek counted
-	Hits                  int                   `json:"hits"`
-	TotalHitCost          int                   `json:"total_hit_cost"`
-	TotalNetGain          int                   `json:"total_net_gain"`
-	HitsReversedWithin5GW int                   `json:"hits_reversed_within_5_gw"` // hit transfers whose incoming player was sold within 5 gameweeks
+	ThroughGameweek int `json:"through_gameweek"` // last finished gameweek counted
+	Hits            int `json:"hits"`
+	TotalHitCost    int `json:"total_hit_cost"`
+	TotalNetGain    int `json:"total_net_gain"`
+	// HitsReversedWithin5GW counts hit transfers whose incoming player was
+	// sold within 5 gameweeks by an ordinary transfer. A sale on a
+	// Wildcard or Free Hit is a free rebuild, not a reversal, and is
+	// counted in HitsSoldByWildcard instead (Free Hit sales too).
+	HitsReversedWithin5GW int                   `json:"hits_reversed_within_5_gw"`
+	HitsSoldByWildcard    int                   `json:"hits_sold_by_wildcard"`
 	ByGameweek            []TransferROIGameweek `json:"by_gameweek"`
 	Note                  string                `json:"note"`
 }
@@ -163,8 +168,13 @@ func computeTransferROI(transfers []fpl.ManagerTransfer, history *fpl.TeamHistor
 
 		net := r.pointsIn - r.pointsOut - r.hitCost
 		sum.TotalNetGain += net
-		if r.hitCost > 0 && soldIn != nil && r.held <= reversalWindowGW {
-			sum.HitsReversedWithin5GW++
+		if r.hitCost > 0 && soldIn != nil {
+			switch {
+			case chipByGW[*soldIn] == "wildcard" || chipByGW[*soldIn] == "freehit":
+				sum.HitsSoldByWildcard++
+			case r.held <= reversalWindowGW:
+				sum.HitsReversedWithin5GW++
+			}
 		}
 		g := rollup[t.Event]
 		if g == nil {

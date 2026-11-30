@@ -3,9 +3,10 @@
   "gameweeks_ahead": 5,
   "budget_m": 100,
   "total_cost_m": 100,
-  "projected_points": 132.68,
-  "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out.",
-  "starting_xi_gameweek_points": 26.36,
+  "budget_left_m": 0,
+  "projected_points": 331.69,
+  "projected_points_basis": "Projected points over gameweeks 1-5 for the best starting XI in a valid formation, plus 0.1 x the four bench players' projected points. Bench players count at a discount because they only score when a starter misses out. Each player's projection is the same per-fixture estimate pick_xi and fpl_manager_hub use (season points per game scaled by starts share, fixture difficulty, venue and chance of playing), summed over the window; it does not use form.",
+  "starting_xi_gameweek_points": 65.83,
   "optimal": true,
   "pool_note": "Considered the top 24/60/60/36 GKP/DEF/MID/FWD candidates by projected points — a near-optimal, not certified-optimal-over-every-player, approximation needed to keep the search tractable.",
   "squad": [
@@ -15,7 +16,7 @@
       "team": "CRY",
       "position": "GKP",
       "cost_m": 4.5,
-      "projected_points": 14.42
+      "projected_points": 36.05
     },
     {
       "id": 531,
@@ -23,7 +24,7 @@
       "team": "SUN",
       "position": "GKP",
       "cost_m": 4.5,
-      "projected_points": 10.62
+      "projected_points": 26.54
     },
     {
       "id": 4,
@@ -31,7 +32,7 @@
       "team": "ARS",
       "position": "DEF",
       "cost_m": 8,
-      "projected_points": 13.02
+      "projected_points": 32.55
     },
     {
       "id": 387,
@@ -39,7 +40,7 @@
       "team": "MCI",
       "position": "DEF",
       "cost_m": 6.5,
-      "projected_points": 10.44
+      "projected_points": 26.1
     },
     {
       "id": 388,
@@ -47,7 +48,7 @@
       "team": "MCI",
       "position": "DEF",
       "cost_m": 6,
-      "projected_points": 11.33
+      "projected_points": 28.32
     },
     {
       "id": 498,
@@ -55,7 +56,7 @@
       "team": "TOT",
       "position": "DEF",
       "cost_m": 6,
-      "projected_points": 10.38
+      "projected_points": 25.96
     },
     {
       "id": 508,
@@ -63,7 +64,7 @@
       "team": "TOT",
       "position": "DEF",
       "cost_m": 4,
-      "projected_points": 7.29
+      "projected_points": 18.22
     },
     {
       "id": 335,
@@ -71,7 +72,7 @@
       "team": "LEE",
       "position": "MID",
       "cost_m": 6,
-      "projected_points": 10.38
+      "projected_points": 25.96
     },
     {
       "id": 397,
@@ -79,7 +80,7 @@
       "team": "MCI",
       "position": "MID",
       "cost_m": 8.5,
-      "projected_points": 12.22
+      "projected_points": 30.54
     },
     {
       "id": 426,
@@ -87,7 +88,7 @@
       "team": "MUN",
       "position": "MID",
       "cost_m": 12,
-      "projected_points": 14.18
+      "projected_points": 35.46
     },
     {
       "id": 452,
@@ -95,7 +96,7 @@
       "team": "NEW",
       "position": "MID",
       "cost_m": 7,
-      "projected_points": 11.34
+      "projected_points": 28.35
     },
     {
       "id": 480,
@@ -103,7 +104,7 @@
       "team": "NFO",
       "position": "MID",
       "cost_m": 8,
-      "projected_points": 11.04
+      "projected_points": 27.59
     },
     {
       "id": 165,
@@ -111,7 +112,7 @@
       "team": "CHE",
       "position": "FWD",
       "cost_m": 7.5,
-      "projected_points": 10.63
+      "projected_points": 26.57
     },
     {
       "id": 248,
@@ -119,7 +120,7 @@
       "team": "EVE",
       "position": "FWD",
       "cost_m": 5.5,
-      "projected_points": 5.99
+      "projected_points": 14.98
     },
     {
       "id": 346,
@@ -127,7 +128,7 @@
       "team": "LEE",
       "position": "FWD",
       "cost_m": 6,
-      "projected_points": 9.06
+      "projected_points": 22.64
     }
   ],
   "starting_xi": [

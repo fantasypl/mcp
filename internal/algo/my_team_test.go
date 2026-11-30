@@ -243,3 +243,32 @@ func TestMyTeamPendingListIsOptional(t *testing.T) {
 		t.Errorf("got note %q, pending %v, picks %d; want a note, an empty list and the squad", res.PendingNote, res.PendingTransfers, res.NumPicks)
 	}
 }
+
+// Tool bug 19: FPL's my-team transfers.cost is the price of each extra
+// transfer (4) and status is the mode ("cost" outside a chip), not what the
+// manager will pay. With 2 free transfers and none made, nothing is owed
+// and the next transfer is free.
+func TestMyTeamTransferCost(t *testing.T) {
+	for _, tc := range []struct {
+		limit, made, wantCost int
+		wantNext              string
+	}{
+		{limit: 2, made: 0, wantCost: 0, wantNext: "free"},
+		{limit: 2, made: 2, wantCost: 0, wantNext: "cost"},
+		{limit: 1, made: 3, wantCost: 8, wantNext: "cost"},
+	} {
+		e := newEngineWithSquadAndHistory(t, "midseason")
+		mt := squad1MyTeam(t, e)
+		mt.Transfers.Limit, mt.Transfers.Made = ptr(tc.limit), tc.made
+		e.MyTeamSource = &fakeMyTeam{entry: syntheticTeamID, team: mt}
+		got, err := e.MyTeam(context.Background())
+		if err != nil {
+			t.Fatal(err)
+		}
+		tr := got.(*MyTeamResult).Transfers
+		if tr.PointsCost != tc.wantCost || tr.NextTransferIs != tc.wantNext || tr.HitPrice != 4 {
+			t.Errorf("limit %d made %d: points_cost %d next %q hit_price %d; want %d, %q, 4",
+				tc.limit, tc.made, tr.PointsCost, tr.NextTransferIs, tr.HitPrice, tc.wantCost, tc.wantNext)
+		}
+	}
+}

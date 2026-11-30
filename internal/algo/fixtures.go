@@ -22,7 +22,8 @@ type OutlookFixture struct {
 	Gameweek    int     `json:"gameweek"`
 	Opponent    string  `json:"opponent"`
 	Venue       string  `json:"venue"`
-	FDR         float64 `json:"fdr"`
+	FDR         float64 `json:"fdr"`     // blended, see fdr_basis
+	FDRRaw      int     `json:"fdr_raw"` // FPL's own 1-5
 	WeightedFDR float64 `json:"weighted_fdr"`
 	// Congested is the cross-competition fixture-congestion signal (see
 	// Engine.CongestionSource's doc): true when this team played a match
@@ -73,6 +74,7 @@ type FixtureOutlookResult struct {
 	TeamsByDifficulty  []TeamOutlook  `json:"teams_by_difficulty"`
 	NumPlayersToTarget int            `json:"num_players_to_target"`
 	PlayersToTarget    []TargetPlayer `json:"players_to_target"`
+	FDRBasis           string         `json:"fdr_basis"`
 }
 
 var positionNames = map[string]bool{"GKP": true, "DEF": true, "MID": true, "FWD": true}
@@ -146,6 +148,7 @@ func (e *Engine) FixtureOutlook(ctx context.Context, gameweeksAhead int, positio
 			Opponent:    shortName(teams[f.TeamA]),
 			Venue:       "H",
 			FDR:         homeFDR,
+			FDRRaw:      f.TeamHDifficulty,
 			WeightedFDR: homeFDR * homeWeight,
 			Congested:   homeCongested,
 		}
@@ -154,6 +157,7 @@ func (e *Engine) FixtureOutlook(ctx context.Context, gameweeksAhead int, positio
 			Opponent:    shortName(teams[f.TeamH]),
 			Venue:       "A",
 			FDR:         awayFDR,
+			FDRRaw:      f.TeamADifficulty,
 			WeightedFDR: awayFDR,
 			Congested:   awayCongested,
 		}
@@ -304,6 +308,7 @@ func (e *Engine) FixtureOutlook(ctx context.Context, gameweeksAhead int, positio
 
 	return &FixtureOutlookResult{
 		CurrentGameweek:    currentGW,
+		FDRBasis:           fdrBasis,
 		StartGameweek:      startGW,
 		GameweeksAhead:     gameweeksAhead,
 		TargetGameweeks:    targetGWs,

@@ -3,7 +3,10 @@
   "league_name": "The Bootleg Bin",
   "total_managers": 4,
   "gameweek": 1,
+  "current_gameweek": 1,
+  "planning_gameweek": 2,
   "gameweeks_remaining": 38,
+  "top_n": 5,
   "analyzed_top": 4,
   "managers": [
     {
@@ -122,7 +125,7 @@
     "Jo Hoarder still has 4 chips (Triple Captain, Bench Boost, Free Hit, wildcard) — significant upside potential in the final stretch.",
     "Jo Hoarder has 3 injured starters — may need to burn transfers or take hits."
   ],
-  "win_probability_method": "Monte Carlo, 20,000 simulated seasons. Each manager's remaining gameweeks are drawn from a normal distribution with the mean and spread of their own net gameweek scores this season (points minus hits, leaving out Bench Boost, Triple Captain and Free Hit weeks), blended with the league average as if each manager had 10 extra average gameweeks. Each unused chip from the current half of the season adds a fixed allowance (Bench Boost 8, Triple Captain 7, Free Hit 6, Wildcard 4). The win probability is the share of simulations a manager finishes top, with ties shared. Squad quality, fixtures and injuries are not in the model. A manager with no history is drawn at the league average.",
+  "win_probability_method": "Monte Carlo, 20,000 simulated seasons. Each manager's remaining gameweeks are drawn from a normal distribution with the mean and spread of their own net gameweek scores this season (points minus hits, leaving out Bench Boost, Triple Captain and Free Hit weeks), blended with the league average as if each manager had 10 extra average gameweeks. Each unused chip from the current half of the season adds a fixed allowance (Bench Boost 8, Triple Captain 7, Free Hit 6, Wildcard 4). The win probability is the share of simulations a manager finishes top, with ties shared; top_n_probability is the share finishing in the top top_n places, and expected_rank the mean finishing position. Squad quality, fixtures and injuries are not in the model. A manager with no history is drawn at the league average.",
   "managers_modelled": 4,
   "win_probabilities": [
     {
@@ -133,6 +136,8 @@
       "total_points": 1850,
       "points_from_leader": 0,
       "win_probability": 68.5,
+      "top_n_probability": 100,
+      "expected_rank": 1.33,
       "basis": "own history (1 gameweeks)"
     },
     {
@@ -143,6 +148,8 @@
       "total_points": 1842,
       "points_from_leader": -8,
       "win_probability": 30.7,
+      "top_n_probability": 100,
+      "expected_rank": 1.77,
       "basis": "own history (1 gameweeks)"
     },
     {
@@ -153,6 +160,8 @@
       "total_points": 1690,
       "points_from_leader": -160,
       "win_probability": 0.7,
+      "top_n_probability": 100,
+      "expected_rank": 3.22,
       "basis": "own history (1 gameweeks)"
     },
     {
@@ -163,6 +172,8 @@
       "total_points": 1600,
       "points_from_leader": -250,
       "win_probability": 0.1,
+      "top_n_probability": 100,
+      "expected_rank": 3.68,
       "basis": "league average (history unavailable)"
     }
   ]

@@ -28,6 +28,10 @@ const (
 	retryDelay     = time.Second
 	requestTimeout = 10 * time.Second
 
+	// sharedFetchTimeout bounds one shared (singleflight) fetch, retries
+	// included: three attempts at requestTimeout plus the 1s and 2s backoff.
+	sharedFetchTimeout = (maxRetries+1)*requestTimeout + 3*retryDelay
+
 	// The FPL API rejects requests without a browser-shaped User-Agent.
 	userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) " +
 		"AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36"
@@ -146,14 +150,24 @@ func fetchWith[T any](ctx context.Context, c *Client, path string, ttl time.Dura
 
 	// Collapse concurrent misses. The shared result is the decoded value, so
 	// waiters neither refetch nor re-decode.
-	v, err, _ := c.sf.Do(url, func() (any, error) {
+	//
+	// The shared fetch must not run on the first caller's context. Several
+	// tools run at once (fpl_manager_hub alongside manager_history, say),
+	// and the hub cancels its errgroup context as soon as it returns. If the
+	// fetch used that context, every other tool waiting on the same URL
+	// would fail with context.Canceled. So the fetch runs detached from any
+	// one caller's cancellation, bounded by its own timeout, and each caller
+	// waits on its own context instead.
+	ch := c.sf.DoChan(url, func() (any, error) {
 		// Another goroutine may have populated the cache while we queued.
 		if ttl > 0 {
 			if v, ok := c.lookup(url); ok {
 				return v, nil
 			}
 		}
-		out, err := do[T](ctx, c, url, hdr)
+		fetchCtx, cancel := context.WithTimeout(context.WithoutCancel(ctx), sharedFetchTimeout)
+		defer cancel()
+		out, err := do[T](fetchCtx, c, url, hdr)
 		if err != nil {
 			return nil, err
 		}
@@ -162,8 +176,15 @@ func fetchWith[T any](ctx context.Context, c *Client, path string, ttl time.Dura
 		}
 		return out, nil
 	})
-	if err != nil {
-		return zero, err
+	var v any
+	select {
+	case <-ctx.Done():
+		return zero, ctx.Err()
+	case res := <-ch:
+		if res.Err != nil {
+			return zero, res.Err
+		}
+		v = res.Val
 	}
 	typed, ok := v.(T)
 	if !ok {

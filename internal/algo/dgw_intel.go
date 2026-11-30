@@ -2,6 +2,7 @@ package algo
 
 import (
 	"context"
+	"fmt"
 	"io"
 	"net/http"
 	"regexp"
@@ -42,10 +43,6 @@ var intelSources = []intelSource{
 		Name:     "premierleague.com",
 		URL:      "https://www.premierleague.com/en/news/4611210/what-we-know-so-far-about-blank-and-double-gameweeks-this-season",
 		Official: true,
-	},
-	{
-		Name: "allaboutfpl.com",
-		URL:  "https://allaboutfpl.com/2026/01/upcoming-fpl-double-blank-gameweeks-25-26-fpl-season/",
 	},
 }
 
@@ -286,6 +283,10 @@ type SourcedMention struct {
 	Teams   []string `json:"teams"`
 	Status  string   `json:"status"`
 	Sources []string `json:"sources"`
+	// SourceStatus is set by chip strategy's validation when a source
+	// called the mention confirmed but FPL's fixture list does not agree,
+	// so Status was lowered to "predicted".
+	SourceStatus string `json:"source_status,omitempty"`
 }
 
 const intelCacheTTL = time.Hour
@@ -386,8 +387,15 @@ func (f *DGWIntelFetcher) Fetch(ctx context.Context) (*CommunityIntel, error) {
 		BGWs: map[string]SourcedMention{},
 	}
 
+	season := seasonOf(f.now())
 	for _, src := range f.sources {
 		merged.SourcesChecked = append(merged.SourcesChecked, src.Name)
+
+		// An article for another season describes another fixture list.
+		if other := otherSeasonInURL(src.URL, season); other != "" {
+			merged.Errors = append(merged.Errors, fmt.Sprintf("%s: skipped, the page is for the %s season, not %s", src.Name, other, season))
+			continue
+		}
 
 		text, err := f.fetchArticle(ctx, src.URL)
 		if err != nil {

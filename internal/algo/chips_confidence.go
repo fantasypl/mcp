@@ -4,6 +4,7 @@ import (
 	"context"
 	"fmt"
 	"slices"
+	"strconv"
 
 	"github.com/fantasypl/mcp/internal/fpl"
 )
@@ -184,21 +185,66 @@ func chipFactors(code string, stats *gwChipStats, a chipAssignment, bench []*fpl
 // SeasonOutlookGW is a gameweek after the scan window with confirmed
 // doubles or blanks.
 type SeasonOutlookGW struct {
-	Gameweek   int `json:"gameweek"`
-	DGWTeams   int `json:"dgw_teams"`
-	BlankTeams int `json:"blank_teams"`
+	Gameweek int `json:"gameweek"`
+	// Source is "fixtures" for a row from FPL's own fixture list, and
+	// "community" for one only scraped intel names so far.
+	Source     string `json:"source"`
+	DGWTeams   int    `json:"dgw_teams"`
+	BlankTeams int    `json:"blank_teams"`
+	// The predicted_* fields carry validated community intel for the
+	// gameweek, with its status ("confirmed" only when the fixture list
+	// agrees) and the clubs named.
+	PredictedDGWTeams   int      `json:"predicted_dgw_teams,omitempty"`
+	PredictedBlankTeams int      `json:"predicted_blank_teams,omitempty"`
+	IntelStatus         string   `json:"intel_status,omitempty"`
+	IntelTeams          []string `json:"intel_teams,omitempty"`
 }
 
 // seasonOutlook lists every gameweek from fromGW to 38 where the fixture list
-// already has a double or a blank. Later postponements will add more; this
-// shows only what FPL has scheduled.
-func seasonOutlook(fixtures []fpl.Fixture, fromGW int, allTeamIDs map[int]bool) []SeasonOutlookGW {
+// already has a double or a blank, or validated community intel predicts
+// one. Fixture-list rows have source "fixtures"; a gameweek only the intel
+// names has source "community". Later postponements will add more.
+func seasonOutlook(fixtures []fpl.Fixture, fromGW int, allTeamIDs map[int]bool, intel *CommunityIntel) []SeasonOutlookGW {
 	out := []SeasonOutlookGW{}
 	for gw := max(fromGW, 1); gw <= 38; gw++ {
-		dgw := countDGWTeams(fixtures, gw)
-		blank := countBlankingTeams(fixtures, gw, allTeamIDs)
-		if dgw > 0 || blank > 0 {
-			out = append(out, SeasonOutlookGW{Gameweek: gw, DGWTeams: dgw, BlankTeams: blank})
+		row := SeasonOutlookGW{Gameweek: gw, Source: "fixtures",
+			DGWTeams: countDGWTeams(fixtures, gw), BlankTeams: countBlankingTeams(fixtures, gw, allTeamIDs)}
+		fromFixtures := row.DGWTeams > 0 || row.BlankTeams > 0
+		fromIntel := false
+		if intel != nil {
+			key := strconv.Itoa(gw)
+			var statuses []string
+			teams := map[string]bool{}
+			if m, ok := intel.DGWs[key]; ok {
+				row.PredictedDGWTeams = len(m.Teams)
+				statuses = append(statuses, m.Status)
+				for _, t := range m.Teams {
+					teams[t] = true
+				}
+			}
+			if m, ok := intel.BGWs[key]; ok {
+				row.PredictedBlankTeams = len(m.Teams)
+				statuses = append(statuses, m.Status)
+				for _, t := range m.Teams {
+					teams[t] = true
+				}
+			}
+			if len(statuses) > 0 {
+				fromIntel = true
+				row.IntelStatus = "confirmed"
+				for _, st := range statuses {
+					if st != "confirmed" {
+						row.IntelStatus = "predicted"
+					}
+				}
+				row.IntelTeams = setKeys(teams)
+			}
+		}
+		if !fromFixtures && fromIntel {
+			row.Source = "community"
+		}
+		if fromFixtures || fromIntel {
+			out = append(out, row)
 		}
 	}
 	return out
@@ -247,7 +293,7 @@ func (e *Engine) ChipStrategyWith(ctx context.Context, teamID int, leagueID *int
 			missing++
 			continue
 		}
-		var remaining []string
+		remaining := []string{}
 		for _, c := range chipsRemaining(h.Chips, res.Gameweek) {
 			remaining = append(remaining, displayName(c))
 		}

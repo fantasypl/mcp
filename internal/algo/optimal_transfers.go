@@ -40,8 +40,11 @@ type OptimalTransfersResult struct {
 	PoolNote      string  `json:"pool_note"`
 	// ProjectedPointsBasis says in words what each option's projected_points
 	// sums: the best XI plus a discounted bench, as optimal_squad uses.
-	ProjectedPointsBasis string               `json:"projected_points_basis"`
-	BestNote             string               `json:"best_note"` // what the best and safest flags on each option mean
+	ProjectedPointsBasis string `json:"projected_points_basis"`
+	BestNote             string `json:"best_note"` // what the best and safest flags on each option mean
+	// SafestNote is set when every option shares one confidence rating, so
+	// safest was decided by the tie-breaks (smallest hit, then net points).
+	SafestNote           string               `json:"safest_note,omitempty"`
 	Options              []TransferPlanOption `json:"options"`
 	PriceRiskNote        string               `json:"price_risk_note,omitempty"`        // explains price_risk; set only when a leg carries one
 	LeagueOwnershipBasis string               `json:"league_ownership_basis,omitempty"` // explains league_ownership; set only when leagues are saved
@@ -50,6 +53,14 @@ type OptimalTransfersResult struct {
 	// says what that means for the caller.
 	Partial     bool   `json:"partial"`
 	PartialNote string `json:"partial_note,omitempty"`
+
+	// The plan fields are set only when plan_horizon is 2 or more: every
+	// multi-gameweek transfer plan considered, best first, how they are
+	// scored, and the roll-or-use verdict.
+	PlanHorizon int            `json:"plan_horizon,omitempty"`
+	Plans       []TransferPlan `json:"plans,omitempty"`
+	PlansBasis  string         `json:"plans_basis,omitempty"`
+	PlansNote   string         `json:"plans_note,omitempty"`
 }
 
 // TransferPlanOption is one point on the transfers-vs-hit-cost sweep.
@@ -72,10 +83,15 @@ type TransferPlanOption struct {
 	ConfidenceNotes []string `json:"confidence_notes"`
 	// Safest marks the most reliable option, with net projected points
 	// breaking ties. It is often, but not always, the same as Best.
-	Safest       bool               `json:"safest"`
-	TotalCostM   float64            `json:"total_cost_m"`
-	TransfersOut []OptimalSquadSlot `json:"transfers_out"`
-	TransfersIn  []OptimalSquadSlot `json:"transfers_in"`
+	Safest     bool    `json:"safest"`
+	TotalCostM float64 `json:"total_cost_m"`
+	// BudgetLeftM is the budget this option leaves unspent. IdleCashNote
+	// and FollowUpUpgrade say what it could buy, when it is 2.0m or more.
+	BudgetLeftM     float64            `json:"budget_left_m"`
+	IdleCashNote    string             `json:"idle_cash_note,omitempty"`
+	FollowUpUpgrade *CashUpgrade       `json:"follow_up_upgrade,omitempty"`
+	TransfersOut    []OptimalSquadSlot `json:"transfers_out"`
+	TransfersIn     []OptimalSquadSlot `json:"transfers_in"`
 }
 
 // Confidence levels for an incoming player or a whole option.
@@ -198,28 +214,48 @@ func summarizeOptionConfidence(incoming []*fpl.Player, gameweeks int) (string, [
 	return level, notes
 }
 
-// markSafest flags the most reliable option: highest confidence, then highest
-// net projected points, then the fewest transfers.
+// markSafest flags the most reliable option: highest confidence, then the
+// smallest hit, then highest net projected points, then the fewest
+// transfers. It returns a note when every option has the same confidence,
+// since safest then rests on the tie-breaks alone.
+//
+// The hit comes before net points because it is certain, while the extra
+// projected points that pay for it are not (tool bug 22, where a -12 option
+// was marked both best and safest because every option was rated medium).
 //
 // The last tie-break relies on options arriving in ascending order of
 // transfers, as the sweep produces them, and on the comparisons being strict:
 // an equal option never displaces an earlier one. Changing either breaks it.
-func markSafest(options []TransferPlanOption) {
+func markSafest(options []TransferPlanOption) string {
 	safest := -1
+	better := func(a, b TransferPlanOption) bool {
+		if ca, cb := confidenceRank(a.Confidence), confidenceRank(b.Confidence); ca != cb {
+			return ca > cb
+		}
+		if a.HitCost != b.HitCost {
+			return a.HitCost > b.HitCost // hit costs are negative: -4 beats -12
+		}
+		return a.NetProjectedPoints > b.NetProjectedPoints
+	}
 	for i, opt := range options {
-		switch {
-		case safest == -1:
-			safest = i
-		case confidenceRank(opt.Confidence) > confidenceRank(options[safest].Confidence):
-			safest = i
-		case confidenceRank(opt.Confidence) == confidenceRank(options[safest].Confidence) &&
-			opt.NetProjectedPoints > options[safest].NetProjectedPoints:
+		if safest == -1 || better(opt, options[safest]) {
 			safest = i
 		}
 	}
-	if safest >= 0 {
-		options[safest].Safest = true
+	if safest < 0 {
+		return ""
 	}
+	options[safest].Safest = true
+
+	if len(options) < 2 {
+		return ""
+	}
+	for _, opt := range options[1:] {
+		if opt.Confidence != options[0].Confidence {
+			return ""
+		}
+	}
+	return fmt.Sprintf("Every option is rated %s confidence, so confidence does not separate them: safest is the option with the smallest hit, then the highest net projected points.", options[0].Confidence)
 }
 
 // optimalTransfersBudgetTenths returns the manager's total squad budget
@@ -328,6 +364,14 @@ func (e *Engine) OptimalTransfers(ctx context.Context, teamID int, gameweek *int
 		}
 		confidence, confidenceNotes := summarizeOptionConfidence(incoming, played)
 
+		leftTenths := budgetTenths - totalCost
+		var followUp *CashUpgrade
+		if leftTenths >= idleCashThresholdTenths {
+			if o, in, g, ok := bestCashUpgrade(result.Squad, candidates, leftTenths); ok {
+				followUp = cashUpgradeSlots(o, in, g, byID, teams)
+			}
+		}
+
 		options = append(options, TransferPlanOption{
 			Confidence:         confidence,
 			ConfidenceNotes:    confidenceNotes,
@@ -337,6 +381,9 @@ func (e *Engine) OptimalTransfers(ctx context.Context, teamID int, gameweek *int
 			NetProjectedPoints: netValue,
 			Optimal:            result.Optimal,
 			TotalCostM:         float64(totalCost) / 10,
+			BudgetLeftM:        float64(leftTenths) / 10,
+			IdleCashNote:       idleCashNote(leftTenths, followUp),
+			FollowUpUpgrade:    followUp,
 			TransfersOut:       transfersOut,
 			TransfersIn:        transfersIn,
 		})
@@ -347,7 +394,7 @@ func (e *Engine) OptimalTransfers(ctx context.Context, teamID int, gameweek *int
 	if bestIdx >= 0 {
 		options[bestIdx].Best = true
 	}
-	markSafest(options)
+	safestNote := markSafest(options)
 
 	priceRiskNote := ""
 	for _, opt := range options {
@@ -368,6 +415,7 @@ func (e *Engine) OptimalTransfers(ctx context.Context, teamID int, gameweek *int
 			candidatePoolCap[1], candidatePoolCap[2], candidatePoolCap[3], candidatePoolCap[4]),
 		ProjectedPointsBasis: projectedPointsBasis(gw),
 		BestNote:             bestNoteText,
+		SafestNote:           safestNote,
 		Options:              options,
 		Partial:              partial,
 		PartialNote:          partialNoteFor(partial),

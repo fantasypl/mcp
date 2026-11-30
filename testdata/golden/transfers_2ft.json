@@ -1,328 +1,349 @@
 {
-  "bank_balance_m": 0.0,
-  "budget_note": "Budget estimates use current player prices. FPL's selling price may differ if a player's value has risen since purchase \u2014 check the FPL app for your exact budget.",
-  "free_transfers": 2,
+  "team_id": 999001,
   "gameweek": 1,
+  "free_transfers": 2,
+  "bank_balance_m": 0,
+  "budget_note": "Budget estimates use current player prices. FPL's selling price may differ if a player's value has risen since purchase — check the FPL app for your exact budget.",
   "num_suggestions": 2,
-  "squad_overview": [
+  "transfer_suggestions": [
     {
-      "form": 0.0,
-      "name": "Forster",
-      "position": "GKP",
-      "team": "BOU",
-      "value_score": -3.79
+      "transfer_out": {
+        "id": 58,
+        "name": "Forster",
+        "team": "BOU",
+        "position": "GKP",
+        "cost": 4,
+        "form": 0,
+        "value_score": -3.79,
+        "reasoning": "Poor form"
+      },
+      "transfer_in_options": [
+        {
+          "id": 497,
+          "name": "Dubravka",
+          "team": "TOT",
+          "team_full_name": "Spurs",
+          "position": "GKP",
+          "cost": 4,
+          "form": 0,
+          "ppg": 2.7,
+          "value_score": -0.09,
+          "captain_score": 3,
+          "fixture": {
+            "fdr": 1.8,
+            "fdr_raw": 3,
+            "is_home": false,
+            "opponent": "BRE",
+            "opponent_id": 4
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 352,
+          "name": "Woodman",
+          "team": "LIV",
+          "team_full_name": "Liverpool",
+          "position": "GKP",
+          "cost": 4,
+          "form": 0,
+          "ppg": 2,
+          "value_score": -0.87,
+          "captain_score": 2.5,
+          "fixture": {
+            "fdr": 1.8,
+            "fdr_raw": 3,
+            "is_home": false,
+            "opponent": "NEW",
+            "opponent_id": 17
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 414,
+          "name": "Heaton",
+          "team": "MUN",
+          "team_full_name": "Man Utd",
+          "position": "GKP",
+          "cost": 4,
+          "form": 0,
+          "ppg": 0,
+          "value_score": -2.39,
+          "captain_score": 0.1,
+          "fixture": {
+            "fdr": 1.4,
+            "fdr_raw": 2,
+            "is_home": false,
+            "opponent": "HUL",
+            "opponent_id": 11
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 530,
+          "name": "Patterson",
+          "team": "SUN",
+          "team_full_name": "Sunderland",
+          "position": "GKP",
+          "cost": 4,
+          "form": 0,
+          "ppg": 0,
+          "value_score": -2.39,
+          "captain_score": 0.1,
+          "fixture": {
+            "fdr": 1.4,
+            "fdr_raw": 2,
+            "is_home": false,
+            "opponent": "IPS",
+            "opponent_id": 12
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 301,
+          "name": "Palmer",
+          "team": "IPS",
+          "team_full_name": "Ipswich Town",
+          "position": "GKP",
+          "cost": 4,
+          "form": 0,
+          "ppg": 0,
+          "value_score": -2.51,
+          "captain_score": 0.1,
+          "fixture": {
+            "fdr": 1.4,
+            "fdr_raw": 2,
+            "is_home": true,
+            "opponent": "SUN",
+            "opponent_id": 20
+          },
+          "club_limit_ok": true
+        }
+      ],
+      "budget_available": 4
     },
     {
-      "form": 0.0,
-      "name": "J.Timber",
-      "position": "DEF",
-      "team": "ARS",
-      "value_score": -1.79
-    },
-    {
-      "form": 0.0,
-      "name": "Oriola",
-      "position": "MID",
-      "team": "BHA",
-      "value_score": -1.67
-    },
-    {
-      "form": 0.0,
-      "name": "Furo",
-      "position": "FWD",
-      "team": "BRE",
-      "value_score": -1.47
-    },
-    {
-      "form": 0.0,
-      "name": "Howell",
-      "position": "MID",
-      "team": "BHA",
-      "value_score": -1.37
-    },
-    {
-      "form": 0.0,
-      "name": "Isak",
-      "position": "FWD",
-      "team": "LIV",
-      "value_score": 0.03
-    },
-    {
-      "form": 0.0,
-      "name": "Marmoush",
-      "position": "FWD",
-      "team": "MCI",
-      "value_score": 0.23
-    },
-    {
-      "form": 0.0,
-      "name": "Pickford",
-      "position": "GKP",
-      "team": "EVE",
-      "value_score": 0.89
-    },
-    {
-      "form": 0.0,
-      "name": "Enzo",
-      "position": "MID",
-      "team": "CHE",
-      "value_score": 1.37
-    },
-    {
-      "form": 0.0,
-      "name": "Rice",
-      "position": "MID",
-      "team": "ARS",
-      "value_score": 2.59
-    },
-    {
-      "form": 0.0,
-      "name": "Konsa",
-      "position": "DEF",
-      "team": "AVL",
-      "value_score": 2.73
-    },
-    {
-      "form": 0.0,
-      "name": "Digne",
-      "position": "DEF",
-      "team": "AVL",
-      "value_score": 2.79
-    },
-    {
-      "form": 0.0,
-      "name": "A.Garc\u00eda",
-      "position": "DEF",
-      "team": "AVL",
-      "value_score": 3.15
-    },
-    {
-      "form": 0.0,
-      "name": "B.Fernandes",
-      "position": "MID",
-      "team": "MUN",
-      "value_score": 4.31
-    },
-    {
-      "form": 0.0,
-      "name": "Gabriel",
-      "position": "DEF",
-      "team": "ARS",
-      "value_score": 8.53
+      "transfer_out": {
+        "id": 5,
+        "name": "J.Timber",
+        "team": "ARS",
+        "position": "DEF",
+        "cost": 6.5,
+        "form": 0,
+        "value_score": -1.79,
+        "reasoning": "Poor form, injury/suspension concern, news: groin injury - expected back 21 aug (6 days ago)"
+      },
+      "transfer_in_options": [
+        {
+          "id": 425,
+          "name": "Fredricson",
+          "team": "MUN",
+          "team_full_name": "Man Utd",
+          "position": "DEF",
+          "cost": 4,
+          "form": 0,
+          "ppg": 1,
+          "value_score": 43.61,
+          "captain_score": 1.5,
+          "fixture": {
+            "fdr": 1.4,
+            "fdr_raw": 2,
+            "is_home": false,
+            "opponent": "HUL",
+            "opponent_id": 11
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 451,
+          "name": "A.Murphy",
+          "team": "NEW",
+          "team_full_name": "Newcastle",
+          "position": "DEF",
+          "cost": 4,
+          "form": 0,
+          "ppg": 1,
+          "value_score": 23.73,
+          "captain_score": 1.5,
+          "fixture": {
+            "fdr": 2.2,
+            "fdr_raw": 4,
+            "is_home": true,
+            "opponent": "LIV",
+            "opponent_id": 14
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 498,
+          "name": "Senesi",
+          "team": "TOT",
+          "team_full_name": "Spurs",
+          "position": "DEF",
+          "cost": 6,
+          "form": 0,
+          "ppg": 4.7,
+          "value_score": 7.65,
+          "captain_score": 5,
+          "fixture": {
+            "fdr": 1.8,
+            "fdr_raw": 3,
+            "is_home": false,
+            "opponent": "BRE",
+            "opponent_id": 4
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 130,
+          "name": "Wieffer",
+          "team": "BHA",
+          "team_full_name": "Brighton",
+          "position": "DEF",
+          "cost": 5,
+          "form": 0,
+          "ppg": 3.6,
+          "value_score": 7.3,
+          "captain_score": 4.8,
+          "fixture": {
+            "fdr": 1.8,
+            "fdr_raw": 3,
+            "is_home": true,
+            "opponent": "AVL",
+            "opponent_id": 2
+          },
+          "club_limit_ok": true
+        },
+        {
+          "id": 532,
+          "name": "Ballard",
+          "team": "SUN",
+          "team_full_name": "Sunderland",
+          "position": "DEF",
+          "cost": 5,
+          "form": 0,
+          "ppg": 4,
+          "value_score": 7.15,
+          "captain_score": 4.7,
+          "fixture": {
+            "fdr": 1.4,
+            "fdr_raw": 2,
+            "is_home": false,
+            "opponent": "IPS",
+            "opponent_id": 12
+          },
+          "club_limit_ok": true
+        }
+      ],
+      "budget_available": 6.5
     }
   ],
   "squad_size": 15,
-  "team_id": 999001,
-  "transfer_suggestions": [
+  "squad_overview": [
     {
-      "budget_available": 4.0,
-      "transfer_in_options": [
-        {
-          "captain_score": 3.0,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 1.8,
-            "is_home": false,
-            "opponent": 4
-          },
-          "form": 0.0,
-          "id": 497,
-          "name": "Dubravka",
-          "position": "GKP",
-          "ppg": 2.7,
-          "team": "TOT",
-          "team_full_name": "Spurs",
-          "value_score": -0.09
-        },
-        {
-          "captain_score": 2.5,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 1.8,
-            "is_home": false,
-            "opponent": 17
-          },
-          "form": 0.0,
-          "id": 352,
-          "name": "Woodman",
-          "position": "GKP",
-          "ppg": 2.0,
-          "team": "LIV",
-          "team_full_name": "Liverpool",
-          "value_score": -0.87
-        },
-        {
-          "captain_score": 0.1,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 1.4,
-            "is_home": false,
-            "opponent": 11
-          },
-          "form": 0.0,
-          "id": 414,
-          "name": "Heaton",
-          "position": "GKP",
-          "ppg": 0.0,
-          "team": "MUN",
-          "team_full_name": "Man Utd",
-          "value_score": -2.39
-        },
-        {
-          "captain_score": 0.1,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 1.4,
-            "is_home": false,
-            "opponent": 12
-          },
-          "form": 0.0,
-          "id": 530,
-          "name": "Patterson",
-          "position": "GKP",
-          "ppg": 0.0,
-          "team": "SUN",
-          "team_full_name": "Sunderland",
-          "value_score": -2.39
-        },
-        {
-          "captain_score": 0.1,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 1.4,
-            "is_home": true,
-            "opponent": 20
-          },
-          "form": 0.0,
-          "id": 301,
-          "name": "Palmer",
-          "position": "GKP",
-          "ppg": 0.0,
-          "team": "IPS",
-          "team_full_name": "Ipswich Town",
-          "value_score": -2.51
-        }
-      ],
-      "transfer_out": {
-        "cost": 4.0,
-        "form": 0.0,
-        "id": 58,
-        "name": "Forster",
-        "position": "GKP",
-        "reasoning": "Poor form",
-        "team": "BOU",
-        "value_score": -3.79
-      }
+      "name": "Forster",
+      "team": "BOU",
+      "position": "GKP",
+      "form": 0,
+      "value_score": -3.79
     },
     {
-      "budget_available": 6.5,
-      "transfer_in_options": [
-        {
-          "captain_score": 1.5,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 1.4,
-            "is_home": false,
-            "opponent": 11
-          },
-          "form": 0.0,
-          "id": 425,
-          "name": "Fredricson",
-          "position": "DEF",
-          "ppg": 1.0,
-          "team": "MUN",
-          "team_full_name": "Man Utd",
-          "value_score": 43.61
-        },
-        {
-          "captain_score": 1.5,
-          "club_limit_ok": true,
-          "cost": 4.0,
-          "fixture": {
-            "fdr": 2.2,
-            "is_home": true,
-            "opponent": 14
-          },
-          "form": 0.0,
-          "id": 451,
-          "name": "A.Murphy",
-          "position": "DEF",
-          "ppg": 1.0,
-          "team": "NEW",
-          "team_full_name": "Newcastle",
-          "value_score": 23.73
-        },
-        {
-          "captain_score": 5.0,
-          "club_limit_ok": true,
-          "cost": 6.0,
-          "fixture": {
-            "fdr": 1.8,
-            "is_home": false,
-            "opponent": 4
-          },
-          "form": 0.0,
-          "id": 498,
-          "name": "Senesi",
-          "position": "DEF",
-          "ppg": 4.7,
-          "team": "TOT",
-          "team_full_name": "Spurs",
-          "value_score": 7.65
-        },
-        {
-          "captain_score": 4.8,
-          "club_limit_ok": true,
-          "cost": 5.0,
-          "fixture": {
-            "fdr": 1.8,
-            "is_home": true,
-            "opponent": 2
-          },
-          "form": 0.0,
-          "id": 130,
-          "name": "Wieffer",
-          "position": "DEF",
-          "ppg": 3.6,
-          "team": "BHA",
-          "team_full_name": "Brighton",
-          "value_score": 7.3
-        },
-        {
-          "captain_score": 4.7,
-          "club_limit_ok": true,
-          "cost": 5.0,
-          "fixture": {
-            "fdr": 1.4,
-            "is_home": false,
-            "opponent": 12
-          },
-          "form": 0.0,
-          "id": 532,
-          "name": "Ballard",
-          "position": "DEF",
-          "ppg": 4.0,
-          "team": "SUN",
-          "team_full_name": "Sunderland",
-          "value_score": 7.15
-        }
-      ],
-      "transfer_out": {
-        "cost": 6.5,
-        "form": 0.0,
-        "id": 5,
-        "name": "J.Timber",
-        "position": "DEF",
-        "reasoning": "Poor form, injury/suspension concern, news: groin injury - expected back 21 aug (6 days ago)",
-        "team": "ARS",
-        "value_score": -1.79
-      }
+      "name": "J.Timber",
+      "team": "ARS",
+      "position": "DEF",
+      "form": 0,
+      "value_score": -1.79
+    },
+    {
+      "name": "Oriola",
+      "team": "BHA",
+      "position": "MID",
+      "form": 0,
+      "value_score": -1.67
+    },
+    {
+      "name": "Furo",
+      "team": "BRE",
+      "position": "FWD",
+      "form": 0,
+      "value_score": -1.47
+    },
+    {
+      "name": "Howell",
+      "team": "BHA",
+      "position": "MID",
+      "form": 0,
+      "value_score": -1.37
+    },
+    {
+      "name": "Isak",
+      "team": "LIV",
+      "position": "FWD",
+      "form": 0,
+      "value_score": 0.03
+    },
+    {
+      "name": "Marmoush",
+      "team": "MCI",
+      "position": "FWD",
+      "form": 0,
+      "value_score": 0.23
+    },
+    {
+      "name": "Pickford",
+      "team": "EVE",
+      "position": "GKP",
+      "form": 0,
+      "value_score": 0.89
+    },
+    {
+      "name": "Enzo",
+      "team": "CHE",
+      "position": "MID",
+      "form": 0,
+      "value_score": 1.37
+    },
+    {
+      "name": "Rice",
+      "team": "ARS",
+      "position": "MID",
+      "form": 0,
+      "value_score": 2.59
+    },
+    {
+      "name": "Konsa",
+      "team": "AVL",
+      "position": "DEF",
+      "form": 0,
+      "value_score": 2.73
+    },
+    {
+      "name": "Digne",
+      "team": "AVL",
+      "position": "DEF",
+      "form": 0,
+      "value_score": 2.79
+    },
+    {
+      "name": "A.García",
+      "team": "AVL",
+      "position": "DEF",
+      "form": 0,
+      "value_score": 3.15
+    },
+    {
+      "name": "B.Fernandes",
+      "team": "MUN",
+      "position": "MID",
+      "form": 0,
+      "value_score": 4.31
+    },
+    {
+      "name": "Gabriel",
+      "team": "ARS",
+      "position": "DEF",
+      "form": 0,
+      "value_score": 8.53
     }
-  ]
+  ],
+  "fdr_basis": "fdr_raw is FPL's own fixture difficulty, an integer from 1 (easiest) to 5. fdr (fdr_blended in pick_xi) is this server's blended difficulty: 40% of FPL's rating plus 60% of the opponent's FPL strength rescaled to 1-5. It runs on a narrower range than fdr_raw, so the same fixture can read 3 raw and about 2 blended. fixture_outlook blends against the opponent's attack (for defenders); captain, hub and transfer fields blend against the opponent's defence (for attackers)."
 }

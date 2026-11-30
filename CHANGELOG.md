@@ -4,6 +4,43 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+Fixes and requests from a live 2026-27 session (tool bugs 1-15 and 19-22, requests 16-18). New fields are additive; the fields they replace are deprecated, not removed, except `transfer_suggestions`' `fixture.opponent` (see Changed).
+
+### Added
+
+- `optimal_transfers` `plan_horizon` (2 or 3) (request 17): `plans` lists every sequence of transfers across the planned gameweeks, best first, so roll-or-use has an answer. Free transfers roll as in FPL (`min(5, max(0, FT - used) + 1)`), each step re-solves from the squad the step before left, so money freed is spent later, and every plan is scored over the same 5 gameweeks (each gameweek's best XI plus the bench at 0.1, minus hits). `plans_note` gives the verdict, `plans_basis` the scoring, and `gain_over_keeping` the gain over making no transfers. Each step is capped at 4 seconds; on the synthetic squad a 2-gameweek plan takes about 7 seconds and a 3-gameweek plan about 12.
+- `league_analyzer` `top_n_probability` and `expected_rank` for every manager and the caller (request 16), from the same simulation and random stream, so win probabilities are unchanged. `top_n` sets the places (default 5).
+- `chip_strategy` `schedule`, `schedule_basis` and `use_or_lose` (request 18): one gameweek per remaining chip, chosen jointly, and a warning when the first half's chips are close to expiring after GW19. `chip_plays` lists chip plays in gameweek order.
+- `fpl_manager_hub` `suggested_lineup` (tool bug 14): `pick_xi`'s own line-up for the squad (shared code), with `misselection_warning` when the current XI scores more than half a point below it.
+- `current_gameweek` and `planning_gameweek` on `fpl_manager_hub`, `chip_strategy`, `rival_tracker` and `league_analyzer`, with the same meaning in each (tool bug 12).
+- `fdr_raw` (FPL's 1-5) beside every blended `fdr`, `fdr_blended` in `pick_xi` components, and an `fdr_basis` note (tool bug 10).
+- `budget_left_m` on `optimal_transfers` options and `optimal_squad`; with 2.0m or more unspent, `idle_cash_note`, and on `optimal_transfers` a `follow_up_upgrade` scored on the optimisers' own objective (tool bug 21). Idle cash is not penalised in the objective.
+- `optimal_transfers` `safest_note`, `my_team` `hit_price`, `manager_transfer_history` `roi.hits_sold_by_wildcard`, `rival_tracker` `details_included`, and the hub's `differential_targets` `score_rank` and `demoted_for_club_limit`.
+
+### Changed
+
+- One projection basis everywhere (tool bug 20). `optimal_squad`, `optimal_transfers` and `is_hit_worth_it` projected from 0.6 x form + 0.4 x points per game; they now use `pick_xi`'s points per game x starts share. Over the ten recorded gameweeks in `testdata/backtest` (GW29-38, players with 450+ minutes, 3,636 player-gameweeks), mean absolute error falls from 2.14 to 1.96 and bias from +0.58 to -0.17, and the new basis is better in every one of the ten. Optimiser picks change accordingly.
+- `chip_strategy` scores (tool bugs 6 and 7). Bench Boost without a Wildcard is the bench's projected points that week; Free Hit is the projected points a one-week squad adds over your best XI (budget not applied); Triple Captain ranks your own squad only and reports `captain_score`. The joint chip search compares each chip's score as a share of its own best week, since the units differ, and scores Wildcard against the weeks it gives Bench Boost and Free Hit.
+- `transfer_suggestions` `fixture.opponent` is now the opponent's short name; the team ID moved to `opponent_id` (tool bug 11).
+- `optimal_transfers` `safest` breaks confidence ties on the smallest hit, then net points (tool bug 22).
+- The hub's suggested bench order drops the deprecated `ep_next`.
+
+### Deprecated
+
+- `gameweek` on the four tools above: use `current_gameweek` or `planning_gameweek`.
+- `chip_strategy` `chip_plays_by_gw`: use `chip_plays`.
+
+### Fixed
+
+- Parallel tool calls returned nothing (tool bug 1). The FPL client collapses concurrent fetches of one URL, but ran the shared fetch on the first caller's context, which `fpl_manager_hub` cancels when it returns, so `manager_history` and `league_analyzer` running alongside it failed. The shared fetch now runs detached from any one caller, bounded by its own timeout, and each caller waits on its own context.
+- Hub differentials recommended players already in the squad, and a club-limit demotion left ranks out of score order with nothing said (tool bugs 2 and 3).
+- `chip_strategy` community intel (tool bugs 4 and 5): clubs not in this season's league, gameweeks naming no club or more than ten, and pages for another season are left out, and a source's "confirmed" stands only when FPL's fixture list agrees (`validation_notes`, `source_status`). The stale 2025-26 allaboutfpl.com source is removed. `season_outlook` adds validated intel beyond the window (`source: community`).
+- `rival_tracker` said a differential haul "widens the gap" when you are behind (tool bug 8).
+- Schema drift (tool bug 9): `chips_used` and `gameweek_points` are `[]` rather than missing, `recent_transfers` and `transfer_prediction` are always present, and `league_chips` `chips_remaining` is `[]` rather than null.
+- `manager_transfer_history` counted hit signings sold at a Wildcard as hits reversed within 5 gameweeks (tool bug 13).
+- `chip_plays_by_gw` keys sort as strings; `chip_plays` is in gameweek order (tool bug 15).
+- `my_team` reported FPL's per-hit price as `points_cost` and the transfer mode as `next_transfer_is`, so 2 free transfers with none made read as a 4-point cost (tool bug 19).
+
 ## [0.3.0] - 2026-11-10
 
 ### Added

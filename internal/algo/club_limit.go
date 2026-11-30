@@ -108,13 +108,29 @@ func markResponseClubLimits(suggestions []TransferSuggestion, squad clubCounts, 
 	}
 }
 
-// flagDifferentialClubLimits sets club_limit_ok on the hub's differential
-// targets for one squad and moves flagged targets after the legal ones,
-// keeping each group's order. Ranks are renumbered to match.
+// flagDifferentialClubLimits prepares the hub's differential targets for
+// one squad:
+//
+//   - Players already in the squad are dropped, since they can't be bought.
+//   - club_limit_ok is set on the rest, and targets from a club the squad
+//     already has three of move after the legal ones, keeping each group's
+//     order.
+//
+// Rank is renumbered to the new order. ScoreRank keeps each target's place
+// by score, and DemotedForClubLimit marks the ones moved down, so a
+// demoted target with a higher score than rank 1 is explained.
 func flagDifferentialClubLimits(diffs []Differential, squad []*fpl.Player, byID map[int]*fpl.Player, teams map[int]*fpl.Team) []Differential {
 	counts := countClubs(squad)
+	owned := make(map[int]bool, len(squad))
+	for _, s := range squad {
+		owned[s.ID] = true
+	}
 	var legal, flagged []Differential
 	for _, d := range diffs {
+		if owned[d.Player.ID] {
+			continue
+		}
+		d.ScoreRank = len(legal) + len(flagged) + 1
 		p := byID[d.Player.ID]
 		if p == nil || counts[p.Team] < maxPlayersPerClub {
 			d.ClubLimitOK = ptr(true)
@@ -128,7 +144,8 @@ func flagDifferentialClubLimits(diffs []Differential, squad []*fpl.Player, byID 
 			}
 		}
 		d.ClubLimitOK = ptr(false)
-		d.ClubLimitNote = fmt.Sprintf("Your squad already has %d from %s (%s). Buying %s means selling one of them.",
+		d.DemotedForClubLimit = true
+		d.ClubLimitNote = fmt.Sprintf("Your squad already has %d from %s (%s). Buying %s means selling one of them, so this target is ranked below the ones you can buy directly.",
 			counts[p.Team], shortName(teams[p.Team]), strings.Join(sameClub, ", "), p.WebName)
 		flagged = append(flagged, d)
 	}

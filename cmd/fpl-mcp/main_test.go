@@ -340,6 +340,13 @@ func TestToolValidation(t *testing.T) {
 		{"differential_finder", map[string]any{"max_ownership_pct": 101}},
 		{"differential_finder", map[string]any{"gameweek": 39}},
 
+		{"optimal_transfers", map[string]any{"team_id": 123, "plan_horizon": 0}},
+		{"optimal_transfers", map[string]any{"team_id": 123, "plan_horizon": 4}},
+		{"optimal_transfers", map[string]any{"team_id": 123, "plan_horizon": 2, "wildcard": true}},
+
+		{"league_analyzer", map[string]any{"league_id": 123, "top_n": 0}},
+		{"league_analyzer", map[string]any{"league_id": 123, "top_n": 51}},
+
 		{"fixture_outlook", map[string]any{"position": "INVALID"}},
 		{"fixture_outlook", map[string]any{"position": "STR"}},
 

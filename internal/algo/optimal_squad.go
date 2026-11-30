@@ -130,10 +130,14 @@ func buildCandidates(elements []fpl.Player, window map[int][]projectionFixture, 
 // uses captain_pick's scoring for the target gameweek, and only among
 // starters who have a fixture in it.
 type OptimalSquadResult struct {
-	Gameweek        int     `json:"gameweek"`
-	GameweeksAhead  int     `json:"gameweeks_ahead"`
-	BudgetM         float64 `json:"budget_m"`
-	TotalCostM      float64 `json:"total_cost_m"`
+	Gameweek       int     `json:"gameweek"`
+	GameweeksAhead int     `json:"gameweeks_ahead"`
+	BudgetM        float64 `json:"budget_m"`
+	TotalCostM     float64 `json:"total_cost_m"`
+	// BudgetLeftM is the budget left unspent; IdleCashNote explains it
+	// when it is 2.0m or more.
+	BudgetLeftM     float64 `json:"budget_left_m"`
+	IdleCashNote    string  `json:"idle_cash_note,omitempty"`
 	ProjectedPoints float64 `json:"projected_points"`
 	// ProjectedPointsBasis says in words what ProjectedPoints sums.
 	ProjectedPointsBasis string `json:"projected_points_basis"`
@@ -306,6 +310,8 @@ func (e *Engine) OptimalSquad(ctx context.Context, budgetTenths int, gameweek *i
 		GameweeksAhead:           xpHorizonGWs,
 		BudgetM:                  float64(budgetTenths) / 10,
 		TotalCostM:               float64(totalCost) / 10,
+		BudgetLeftM:              float64(budgetTenths-totalCost) / 10,
+		IdleCashNote:             squadIdleCashNote(budgetTenths-totalCost, result.Optimal),
 		ProjectedPoints:          Round(result.Value, 2),
 		ProjectedPointsBasis:     projectedPointsBasis(gw),
 		StartingXIGameweekPoints: xiPoints,
@@ -397,7 +403,8 @@ func checkIncluded(includeIDs []int, excluded map[int]bool, byID map[int]*fpl.Pl
 func projectedPointsBasis(gw int) string {
 	return fmt.Sprintf(
 		"Projected points over gameweeks %d-%d for the best starting XI in a valid formation, plus %g x the four bench players' projected points. "+
-			"Bench players count at a discount because they only score when a starter misses out.",
+			"Bench players count at a discount because they only score when a starter misses out. "+
+			"Each player's projection is the same per-fixture estimate pick_xi and fpl_manager_hub use (season points per game scaled by starts share, fixture difficulty, venue and chance of playing), summed over the window; it does not use form.",
 		gw, gw+xpHorizonGWs-1, benchWeight)
 }
 

@@ -3,12 +3,16 @@
   "league_name": "The Bootleg Bin",
   "total_managers": 4,
   "gameweek": 10,
+  "current_gameweek": 10,
+  "planning_gameweek": 11,
   "standings_as_of_gw": 10,
   "your_position": {
     "rank": 2,
     "total_points": 1842,
     "gw_points": 55,
-    "team_name": "Close Rival"
+    "team_name": "Close Rival",
+    "gameweek_points": [],
+    "chips_used": []
   },
   "rivals": [
     {
@@ -427,7 +431,10 @@
             "score": 19
           }
         ]
-      }
+      },
+      "details_included": true,
+      "gameweek_points": [],
+      "chips_used": []
     },
     {
       "manager_name": "Jo Hoarder",
@@ -814,15 +821,18 @@
             "score": 19.4
           }
         ]
-      }
+      },
+      "details_included": true,
+      "gameweek_points": [],
+      "chips_used": []
     }
   ],
   "strategy": [
     "You're 8pts behind Alex Chaser (rank 1). You share 0 players — focus on your 15 differentials to close the gap.",
     "Alex Chaser captained B.Fernandes. If your captain Donnarumma outscores theirs, you gain double the margin.",
     "You're 152pts ahead of Jo Hoarder. They have 15 players you don't — watch for hauls from those differentials.",
-    "Your differential Tarkowski (form 5.2) isn't in Alex Chaser's squad — a haul here widens the gap.",
-    "Your differential Tarkowski (form 5.2) isn't in Jo Hoarder's squad — a haul here widens the gap.",
+    "Your differential Tarkowski (form 5.2) isn't in Alex Chaser's squad — a haul here narrows the gap.",
+    "Your differential Tarkowski (form 5.2) isn't in Jo Hoarder's squad — a haul here widens your lead.",
     "Alex Chaser's vulnerability: Injured/doubtful: J.Timber. They may need to use a transfer on this.",
     "Jo Hoarder's vulnerability: Injured/doubtful: Raya, Meslier, White. They may need to use a transfer on this."
   ],

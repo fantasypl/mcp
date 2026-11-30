@@ -368,7 +368,7 @@ func TestMarkSafest(t *testing.T) {
 		{NumTransfers: 2, NetProjectedPoints: 465, Confidence: ConfidenceHigh},
 		{NumTransfers: 3, NetProjectedPoints: 486, Confidence: ConfidenceLow, Best: true},
 	}
-	markSafest(opts)
+	_ = markSafest(opts)
 	for i, want := range []bool{false, true, false} {
 		if opts[i].Safest != want {
 			t.Errorf("option %d Safest = %v, want %v", i, opts[i].Safest, want)
@@ -376,5 +376,24 @@ func TestMarkSafest(t *testing.T) {
 	}
 	if !opts[2].Best || opts[2].Safest {
 		t.Error("the issue's case: best (486, low confidence) and safest must be different options")
+	}
+}
+
+// Tool bug 22: every option was "medium" from the same Wirtz note, and the
+// -12 option came out both best and safest. With confidence tied, the
+// certain cost of a hit decides: the free option is safest.
+func TestMarkSafestPrefersNoHitWhenConfidenceTies(t *testing.T) {
+	wirtz := []string{"Wirtz: only 610 of 990 possible minutes this season"}
+	opts := []TransferPlanOption{
+		{NumTransfers: 2, HitCost: 0, NetProjectedPoints: 230, Confidence: ConfidenceMedium, ConfidenceNotes: wirtz},
+		{NumTransfers: 3, HitCost: -4, NetProjectedPoints: 233, Confidence: ConfidenceMedium, ConfidenceNotes: wirtz},
+		{NumTransfers: 5, HitCost: -12, NetProjectedPoints: 236, Confidence: ConfidenceMedium, ConfidenceNotes: wirtz, Best: true},
+	}
+	note := markSafest(opts)
+	if !opts[0].Safest || opts[2].Safest {
+		t.Errorf("safest = %v %v %v, want the free option", opts[0].Safest, opts[1].Safest, opts[2].Safest)
+	}
+	if !strings.Contains(note, "medium") || !strings.Contains(note, "hit") {
+		t.Errorf("safest_note = %q, want it to say every option is medium and the hit decided", note)
 	}
 }
