@@ -479,10 +479,10 @@ func (pc *planContext) planOf(leaf *planNode) TransferPlan {
 		step.BankAfterM = float64(pc.tc.budgetTenths-spent) / 10
 		plan.Steps = append(plan.Steps, step)
 
-		switch {
-		case step.NumTransfers == 0:
+		switch step.NumTransfers {
+		case 0:
 			labels = append(labels, fmt.Sprintf("roll GW%d", step.Gameweek))
-		case step.NumTransfers == 1:
+		case 1:
 			labels = append(labels, fmt.Sprintf("1 transfer in GW%d", step.Gameweek))
 		default:
 			labels = append(labels, fmt.Sprintf("%d transfers in GW%d", step.NumTransfers, step.Gameweek))
