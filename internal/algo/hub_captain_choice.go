@@ -12,7 +12,6 @@ type HubCaptainChoice struct {
 	ElementID       int     `json:"element_id"`
 	Name            string  `json:"name"`
 	CaptainScore    float64 `json:"captain_score"`
-	EPNext          float64 `json:"ep_next"` // deprecated: FPL sets it equal to form in 2026-27
 	ProjectedPoints float64 `json:"projected_points"`
 	// Reason explains the choice in one line, naming the other signal's
 	// favourite when the two disagree.
@@ -86,7 +85,7 @@ func captainChoice(squad []HubSquadEntry, players map[int]*fpl.Player) *HubCapta
 
 	return &HubCaptainChoice{
 		ElementID: pick.ElementID, Name: pick.Name,
-		CaptainScore: pick.CaptainScore, EPNext: pick.EPNext, ProjectedPoints: pick.ProjectedPoints,
+		CaptainScore: pick.CaptainScore, ProjectedPoints: pick.ProjectedPoints,
 		Reason: captainChoiceReason(pick, leader, projLeader, players),
 	}
 }

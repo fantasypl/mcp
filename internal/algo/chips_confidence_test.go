@@ -14,9 +14,8 @@ import (
 
 // chipView is the part of a recommendation the tests read, whatever its type.
 type chipView struct {
-	ChipCode        string
-	RecommendedGW   int
-	ConfidenceScore float64
+	ChipCode      string
+	RecommendedGW int
 	*ChipConfidence
 }
 
@@ -26,13 +25,13 @@ func chipRecs(t *testing.T, res *ChipStrategyResult) []chipView {
 	for _, r := range res.Recommendations {
 		switch v := r.(type) {
 		case *BBoostRecommendation:
-			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, v.ConfidenceScore, &v.ChipConfidence})
+			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, &v.ChipConfidence})
 		case *TCRecommendation:
-			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, v.ConfidenceScore, &v.ChipConfidence})
+			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, &v.ChipConfidence})
 		case *FreeHitRecommendation:
-			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, v.ConfidenceScore, &v.ChipConfidence})
+			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, &v.ChipConfidence})
 		case *WildcardRecommendation:
-			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, v.ConfidenceScore, &v.ChipConfidence})
+			out = append(out, chipView{v.ChipCode, v.RecommendedGameweek, &v.ChipConfidence})
 		default:
 			t.Fatalf("unexpected recommendation type %T", r)
 		}
@@ -72,9 +71,6 @@ func TestChipConfidenceIsComparableAcrossChips(t *testing.T) {
 		}
 		if c.Confidence != want {
 			t.Errorf("%s: confidence %q for a %.1f%% margin, want %q", c.ChipCode, c.Confidence, c.MarginPct, want)
-		}
-		if c.ConfidenceScore != c.ChipScore {
-			t.Errorf("%s: deprecated confidence_score %.1f != chip_score %.1f", c.ChipCode, c.ConfidenceScore, c.ChipScore)
 		}
 	}
 }

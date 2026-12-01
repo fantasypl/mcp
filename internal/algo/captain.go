@@ -386,7 +386,6 @@ type FixtureInfo struct {
 type CaptainStats struct {
 	Form                       float64 `json:"form"`
 	PointsPerGame              float64 `json:"points_per_game"`
-	EPNext                     float64 `json:"ep_next"`
 	ICTIndex                   float64 `json:"ict_index"`
 	TotalPoints                int     `json:"total_points"`
 	Bonus                      int     `json:"bonus"`
@@ -685,7 +684,6 @@ func (e *Engine) buildPick(s scoredPlayer, gw int, teams map[int]*fpl.Team, rank
 		Stats: CaptainStats{
 			Form:                       p.Form.Float(),
 			PointsPerGame:              p.PointsPerGame.Float(),
-			EPNext:                     p.EPNext.Float(),
 			ICTIndex:                   p.ICTIndex.Float(),
 			TotalPoints:                p.TotalPoints,
 			Bonus:                      p.Bonus,

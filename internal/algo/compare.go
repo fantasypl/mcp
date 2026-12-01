@@ -123,7 +123,6 @@ type PlayerProfile struct {
 	AwayForm                   float64           `json:"away_form"`
 	HomeAwayInsight            string            `json:"home_away_insight"`
 	PointsPerGame              float64           `json:"points_per_game"`
-	EPNext                     float64           `json:"ep_next"`
 	TotalPoints                int               `json:"total_points"`
 	XGPer90                    float64           `json:"xg_per_90"`
 	XAPer90                    float64           `json:"xa_per_90"`
@@ -611,7 +610,6 @@ func (e *Engine) ComparePlayers(ctx context.Context, playerNames []string, gamew
 
 		form := p.Form.Float()
 		ppg := p.PointsPerGame.Float()
-		epNext := p.EPNext.Float()
 		totalPoints := p.TotalPoints
 		cost := float64(p.NowCost) / 10
 		ownership := p.SelectedByPercent.Float()
@@ -686,7 +684,6 @@ func (e *Engine) ComparePlayers(ctx context.Context, playerNames []string, gamew
 			AwayForm:                   awayForm,
 			HomeAwayInsight:            haInsight,
 			PointsPerGame:              ppg,
-			EPNext:                     epNext,
 			TotalPoints:                totalPoints,
 			XGPer90:                    xgPer90,
 			XAPer90:                    xaPer90,

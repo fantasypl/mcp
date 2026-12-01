@@ -58,7 +58,7 @@ Or with a full path if `fpl-mcp` isn't on your `PATH`:
 | `chip_strategy` | When to use each remaining chip |
 | `rival_tracker` | Mini-league rival analysis and counter-strategies, against your neighbours or rivals you choose (`rival_team_ids`, `target_ranks`), with each manager's gameweek points and chips played |
 | `league_analyzer` | Win probabilities for every manager on a mini-league's first standings page, from a Monte Carlo of the rest of the season. Optional `team_id` adds the caller's gap to the leader and to every other manager, with the points per gameweek needed to close each |
-| `squad_scout` | Deep scout report using FPL's less-visible data fields. Its `ep_next` figures are FPL's own; in 2026-27 FPL sets `ep_next` equal to form, so read them as recent form |
+| `squad_scout` | Deep scout report using FPL's less-visible data fields: blank warnings, set-piece duties, suspension risks, ICT breakdown and points per million |
 | `manager_transfer_history` | A manager's transfers this season, with each one's points gained or lost net of any hit, and the purchase, market and selling price of each current squad player |
 | `my_team` | Your team as it stands in the FPL app before the deadline: pending transfers applied, FPL's own purchase and selling prices, bank, free transfers and chip state. Needs the optional FPL login below |
 
@@ -129,7 +129,7 @@ How the server handles it:
 
 ### A note on `ep_next`
 
-FPL's `ep_next` field is labelled "expected points", but in 2026-27 FPL sets it equal to `form` for every available player and to 0 for most flagged ones. This server no longer treats it as a forecast. Tools that rank players for the next gameweek use `projected_points` instead: season points per game, scaled by the share of team games the player started, FPL fixture difficulty, home or away, and chance of playing. `ep_next` stays in tool output, unchanged, for one more release and is deprecated.
+FPL's `ep_next` field is labelled "expected points", but in 2026-27 FPL sets it equal to `form` for every available player and to 0 for most flagged ones. This server no longer treats it as a forecast. Tools that rank players for the next gameweek use `projected_points` instead: season points per game, scaled by the share of team games the player started, FPL fixture difficulty, home or away, and chance of playing. `ep_next` was deprecated in v0.3.0 and removed from tool output in v0.4.0. `player_comparison` still returns FPL's raw value if you ask for it with `fields`.
 
 ## fplctl
 
