@@ -4,7 +4,9 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
-Fixes and requests from a live 2026-27 session (tool bugs 1-15 and 19-22, requests 16-18). New fields are additive; the fields they replace are deprecated, not removed, except `transfer_suggestions`' `fixture.opponent` (see Changed).
+## [0.4.0] - 2026-12-01
+
+Fixes and requests from a live 2026-27 session (tool bugs 1-15 and 19-22, requests 16-18, [#75](https://github.com/fantasypl/mcp/pull/75)). New fields are additive. The fields deprecated in v0.3.0 are removed (see Removed), and `transfer_suggestions`' `fixture.opponent` changes type (see Changed).
 
 ### Added
 
@@ -25,10 +27,15 @@ Fixes and requests from a live 2026-27 session (tool bugs 1-15 and 19-22, reques
 - `optimal_transfers` `safest` breaks confidence ties on the smallest hit, then net points (tool bug 22).
 - The hub's suggested bench order drops the deprecated `ep_next`.
 
+### Removed
+
+- `ep_next` from `fpl_manager_hub` (squad and `captain_choice`), `captain_pick`, `player_comparison` and `squad_scout`, deprecated in v0.3.0 (#42). Use `projected_points`. `squad_scout` also drops `ep_this`, `ep_note`, `ep_captain_suggestion` and `ep_rankings`, which were built only from `ep_next`; its `set_piece_targets_outside_squad` show and rank by `form` instead, which `ep_next` equalled in 2026-27. `player_comparison`'s `fields` still returns FPL's raw `ep_next` on request, and `captain_score`'s internal weight on it is unchanged.
+- `chip_strategy` `confidence_score`, deprecated in v0.3.0 (#54). Use `chip_score` with `confidence`.
+
 ### Deprecated
 
-- `gameweek` on the four tools above: use `current_gameweek` or `planning_gameweek`.
-- `chip_strategy` `chip_plays_by_gw`: use `chip_plays`.
+- `gameweek` on the four tools above: use `current_gameweek` or `planning_gameweek`. Removed in v0.5.0.
+- `chip_strategy` `chip_plays_by_gw`: use `chip_plays`. Removed in v0.5.0.
 
 ### Fixed
 
@@ -39,6 +46,7 @@ Fixes and requests from a live 2026-27 session (tool bugs 1-15 and 19-22, reques
 - Schema drift (tool bug 9): `chips_used` and `gameweek_points` are `[]` rather than missing, `recent_transfers` and `transfer_prediction` are always present, and `league_chips` `chips_remaining` is `[]` rather than null.
 - `manager_transfer_history` counted hit signings sold at a Wildcard as hits reversed within 5 gameweeks (tool bug 13).
 - `chip_plays_by_gw` keys sort as strings; `chip_plays` is in gameweek order (tool bug 15).
+- `fplctl elo-capture` wrote an empty ratings file and exited 0 when clubelo.com answered every request with 403. A capture with no current ratings and no history now exits 1 and leaves the previous file alone; a partial capture is still written ([#74](https://github.com/fantasypl/mcp/pull/74)).
 - `my_team` reported FPL's per-hit price as `points_cost` and the transfer mode as `next_transfer_is`, so 2 free transfers with none made read as a 4-point cost (tool bug 19).
 
 ## [0.3.0] - 2026-11-10

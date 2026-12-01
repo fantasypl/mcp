@@ -20,7 +20,6 @@
       "chip": "Free Hit",
       "chip_code": "freehit",
       "recommended_gameweek": 5,
-      "confidence_score": 54.9,
       "reasoning": "2 teams have confirmed DGW. 2 teams likely to have DGW. a one-week squad projects about 54.9 more points than your best XI this gameweek (budget not applied, so an upper bound).",
       "gw_details": {
         "dgw_teams": 2,
@@ -97,7 +96,6 @@
       "chip": "Wildcard",
       "chip_code": "wildcard",
       "recommended_gameweek": 7,
-      "confidence_score": 74.4,
       "reasoning": "Wildcard→Bench Boost combo: rebuild squad and bench for GW8 mega DGW (0 confirmed + 3 predicted DGW teams). 1 injured/doubtful (J.Timber).",
       "squad_issues": {
         "poor_form_tough_fixtures": [],
@@ -179,7 +177,6 @@
       "chip": "Bench Boost",
       "chip_code": "bboost",
       "recommended_gameweek": 8,
-      "confidence_score": 31,
       "reasoning": "3 teams have potential DGW (postponed fixtures pending rescheduling). avg FDR 3.0. use Wildcard in GW7 to rebuild bench specifically for this DGW.",
       "gw_details": {
         "dgw_teams": 0,

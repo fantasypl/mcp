@@ -202,8 +202,8 @@ func TestManagerHubCaptainChoiceWired(t *testing.T) {
 // projection, so Saka keeps the armband.
 func TestCaptainChoiceTiebreakUsesProjectionNotEPNext(t *testing.T) {
 	squad := asStarters(
-		HubSquadEntry{ElementID: sakaID, Name: "Saka", CaptainScore: 12.4, EPNext: 6.1, ProjectedPoints: 7.8},
-		HubSquadEntry{ElementID: haalandID, Name: "Haaland", CaptainScore: 12.0, EPNext: 7.9, ProjectedPoints: 6.0},
+		HubSquadEntry{ElementID: sakaID, Name: "Saka", CaptainScore: 12.4, ProjectedPoints: 7.8},
+		HubSquadEntry{ElementID: haalandID, Name: "Haaland", CaptainScore: 12.0, ProjectedPoints: 6.0},
 	)
 	got := captainChoice(squad, allFour)
 	if got.Name != "Saka" {
@@ -221,8 +221,8 @@ func TestCaptainChoiceTiebreakUsesProjectionNotEPNext(t *testing.T) {
 // no longer calls ep_next FPL's projection.
 func TestCaptainSignalNoteUsesProjection(t *testing.T) {
 	squad := []HubSquadEntry{
-		{Starter: true, Name: "Gibbs-White", CaptainScore: 12.93, EPNext: 9.0, ProjectedPoints: 5.0},
-		{Starter: true, Name: "Joao Pedro", CaptainScore: 10.30, EPNext: 1.0, ProjectedPoints: 8.2},
+		{Starter: true, Name: "Gibbs-White", CaptainScore: 12.93, ProjectedPoints: 5.0},
+		{Starter: true, Name: "Joao Pedro", CaptainScore: 10.30, ProjectedPoints: 8.2},
 	}
 	got := captainSignalNote(squad)
 	if !strings.Contains(got, "projected_points favours Joao Pedro") {

@@ -1,65 +1,61 @@
-The hub no longer treats FPL's `ep_next` as a forecast. The single-swap tools now respect the 3-per-club rule, season totals match FPL's, and league win probabilities come from a documented simulation over every manager. You can now save your team ID and mini-leagues once, and sign in to FPL to read your squad as the app shows it. New tools: `pick_xi`, `manager_history` and `my_team`. Also new: transfer returns net of hits, chip confidence you can compare across chips, a signal calibration table, and five more prompts. Some responses gain fields and none lose any. `ep_next` and `chip_strategy`'s `confidence_score` are deprecated.
+Running tools in parallel no longer loses results, and the chip, rival and transfer tools give consistent answers. `optimal_transfers` can now plan two or three gameweeks ahead, so you can see whether to roll a free transfer or use it now. Also new: league top-N odds, a joint chip schedule with a use-or-lose warning, and the hub showing `pick_xi`'s full line-up. Every tool now projects players the same way, which is more accurate in backtests and changes some optimiser picks. `ep_next` and `confidence_score`, deprecated in v0.3.0, are removed, and `transfer_suggestions`' `fixture.opponent` is now a team name.
 
 ## Fixed
 
-- **`ep_next` is not a projection** ([#42](https://github.com/fantasypl/mcp/issues/42), [#55](https://github.com/fantasypl/mcp/pull/55)): in 2026-27 FPL sets `ep_next` equal to `form` for every available player. The hub's bench order and captain tiebreak now use `projected_points`: season points per game, scaled by starts share, fixture difficulty, home or away, and chance of playing. `captain_pick` no longer says "FPL predicts 7.2pts", and `squad_scout` labels its `ep_next` figures as recent form.
-- **3-per-club limit** ([#43](https://github.com/fantasypl/mcp/issues/43)): `transfer_suggestions` no longer offers a fourth player from one club. It flags options that break the limit when combined with earlier suggestions (`club_limit_ok`). The hub flags differentials from a full club and ranks them last. `player_comparison` takes `team_id` and leaves illegal buys out of its verdict.
-- **Net season totals** ([#44](https://github.com/fantasypl/mcp/issues/44)): `season_summary.total_points` and `avg_points_per_gw` are net of hits, matching `manager_status`. `gross_points`, `transfer_cost_total` and `gameweek_breakdown` show the hits.
-- **Fixture window** ([#45](https://github.com/fantasypl/mcp/issues/45)): `fixture_outlook` starts at the next gameweek, not a finished one, and reports `start_gameweek`.
-- **FDR in reasoning** ([#46](https://github.com/fantasypl/mcp/issues/46)): one decimal, so a 1.8 fixture no longer reads "FDR 1".
-- **League win probabilities** ([#47](https://github.com/fantasypl/mcp/issues/47)): a Monte Carlo of the rest of the season covering every manager on the first standings page (up to 50), with the method in `win_probability_method`. In the issue's league, the leader is 89 points clear with 28 gameweeks to play. The old estimate gave them 14.4%; the simulation gives 86.3%, and luck alone would give 39%. `team_id` adds your gap to the leader and the points per gameweek needed to close it.
-- **Chip window** ([#54](https://github.com/fantasypl/mcp/issues/54)): `chip_strategy` stops at GW19 while first-half chips are in play. From GW11 it used to run to GW20, after they expire.
-- **List cache hints** ([#27](https://github.com/fantasypl/mcp/issues/27), [#70](https://github.com/fantasypl/mcp/pull/70)): `tools/list`, `prompts/list`, `resources/list` and `resources/templates/list` now carry a one-hour `ttlMs` instead of go-sdk's default 0, which the spec defines as "immediately stale". This is the leading suspect for Claude Desktop's missing "Add from FPL Intelligence" menu entry.
+- **Parallel calls returned nothing** ([#75](https://github.com/fantasypl/mcp/pull/75)): when several tools fetched the same FPL data at once, the shared request was tied to the first caller. `fpl_manager_hub` cancels its requests when it returns, so `manager_history` or `league_analyzer` running alongside it failed. The shared request now outlives any one caller.
+- **Hub differentials** ([#75](https://github.com/fantasypl/mcp/pull/75)): no longer recommend players you already own. A target ranked down for the 3-per-club limit now says so (`demoted_for_club_limit`) and keeps its place by score (`score_rank`).
+- **Chip intel and scores** ([#75](https://github.com/fantasypl/mcp/pull/75)): community double and blank predictions are checked before use. Clubs not in this season's league, gameweeks naming no club or more than ten, and pages from another season are left out. "Confirmed" stands only when FPL's fixture list agrees, and `validation_notes` says what changed. `season_outlook` now includes predicted doubles and blanks beyond the scan window. Bench Boost scores your bench's projected points; Free Hit scores the points a one-week squad would add over your best XI; Triple Captain picks from your own squad.
+- **Rivals** ([#75](https://github.com/fantasypl/mcp/pull/75)): when you are behind, a differential haul "narrows the gap" instead of "widening" it. Every rival row now has the same keys, and `chips_remaining` is `[]` instead of null.
+- **Fixture difficulty** ([#75](https://github.com/fantasypl/mcp/pull/75)): the same fixture read 1.8 in the hub and 3 in `pick_xi`, because one figure was blended and the other raw. Every output now shows both (`fdr_raw` beside `fdr`), and `fdr_basis` explains them.
+- **Transfers** ([#75](https://github.com/fantasypl/mcp/pull/75)): `transfer_suggestions` names opponents instead of giving team IDs. `manager_transfer_history` no longer counts a Wildcard sale as a reversed hit. `my_team` showed a 4-point cost with free transfers left; it now reports the hit you will actually pay. In `optimal_transfers`, when every option has the same confidence, `safest` is the option with the smallest hit, and every option reports the money it leaves unspent.
+- **Hub line-up** ([#75](https://github.com/fantasypl/mcp/pull/75)): the hub only reordered the bench. It now shows `pick_xi`'s full line-up and warns when your current XI is misselected.
+- **Elo capture** ([#74](https://github.com/fantasypl/mcp/pull/74)): `fplctl elo-capture` no longer overwrites the last good file with an empty one when clubelo.com refuses every request.
 
 ## Added
 
-- **Saved team ID and mini-leagues** ([#71](https://github.com/fantasypl/mcp/pull/71)): set `FPL_MCP_TEAM_ID` once and `team_id` becomes optional everywhere. `FPL_MCP_LEAGUES` takes up to five leagues (`314159, 271828:Work`). With leagues saved, the hub reports your rank, the gap to the leader, your win probability, threats and differentials in each league. The captain and transfer tools show each player's ownership among your rivals as `league_ownership`, with a `stance` of shield, template, differential or mixed. This is information only and changes no ranking.
-- **Optional FPL login and `my_team`** ([#26](https://github.com/fantasypl/mcp/issues/26), [#71](https://github.com/fantasypl/mcp/pull/71)): off by default. With `FPL_MCP_LOGIN` set, `my_team` shows your squad as the FPL app does, with pending transfers applied. It also shows FPL's own purchase and selling prices, bank, free transfers and chip status. Budget tools use FPL's figures for your own team. The login is an OpenID Connect refresh token, kept in a 0600 file in your cache directory. The README shows how to copy it.
-- **`pick_xi`** ([#51](https://github.com/fantasypl/mcp/issues/51)): picks the XI, formation, bench order and captain for your own 15. It shows the component scores behind each pick, the two nearest alternative formations, and fixture exposure. Form only breaks ties.
-- **`manager_history`** ([#49](https://github.com/fantasypl/mcp/issues/49)): every gameweek's points, hits, bench points, ranks, chip, captain and auto-subs. It also names the best captain in your XI and the points you forwent.
-- **Transfer returns** ([#50](https://github.com/fantasypl/mcp/issues/50)): `manager_transfer_history` shows each transfer's points gained or lost, net of any hit, and how long you held the player. It also says whether a Wildcard sold him, and adds totals and a per-gameweek roll-up.
-- **Chosen rivals** ([#53](https://github.com/fantasypl/mcp/issues/53)): `rival_tracker` takes `rival_team_ids` and `target_ranks`, and every manager gains gameweek points and chips used. In `league_analyzer`, your row lists the gap to every other manager.
-- **Chip confidence** ([#54](https://github.com/fantasypl/mcp/issues/54)): `confidence` can now be compared across chips. Each chip also lists the next-best gameweek and the gap to it, and the top five candidates with their factors. You also get scheduled doubles and blanks beyond the window, and rivals' remaining chips when you pass `league_id`.
-- **`fpl://calibration`** ([#52](https://github.com/fantasypl/mcp/issues/52)): how well each signal has ranked next-gameweek points this season, by position, with sample sizes. The new `fplctl calibrate` writes it.
-- **`player_comparison` upgrades** ([#24](https://github.com/fantasypl/mcp/issues/24), [#25](https://github.com/fantasypl/mcp/issues/25), [#70](https://github.com/fantasypl/mcp/pull/70)): `fields` returns any raw FPL element field. `include_gameweeks` returns the last N gameweeks per player, with a `consistency` profile: `steady`, `haul-dependent`, `mixed` or `low output`.
-- **Five more prompts and two resources** ([#27](https://github.com/fantasypl/mcp/issues/27)): the prompts are `plan_my_chips`, `beat_my_rivals`, `fixture_swings`, `find_optimal_transfers` and `compare_players`. The resources are `fpl://fixtures/upcoming` and `fpl://players/top`.
+- **Multi-gameweek transfer plans** ([#75](https://github.com/fantasypl/mcp/pull/75)): `optimal_transfers` with `plan_horizon: 2` or `3` lists every sequence of transfers, best first. Free transfers roll over as in FPL, and money freed in one week is spent in the next. `plans_note` answers roll-or-use, and `gain_over_keeping` compares each plan with making no transfers.
+- **Top-N league odds** ([#75](https://github.com/fantasypl/mcp/pull/75)): `league_analyzer` gives each manager `top_n_probability` (top 5 by default; set `top_n`) and `expected_rank`. Win probabilities are unchanged.
+- **Chip schedule** ([#75](https://github.com/fantasypl/mcp/pull/75)): `chip_strategy` gives each remaining chip its own gameweek in `schedule`, and `use_or_lose` warns when first-half chips are about to expire after GW19. `chip_plays` lists every gameweek's chip plays in order.
+- **Clear gameweeks** ([#75](https://github.com/fantasypl/mcp/pull/75)): `current_gameweek` and `planning_gameweek` mean the same thing in the hub, `chip_strategy`, `rival_tracker` and `league_analyzer`.
+- **Idle cash** ([#75](https://github.com/fantasypl/mcp/pull/75)): when 2.0m or more is left unspent, `optimal_transfers` names the follow-up transfer that money would pay for (`follow_up_upgrade`), and `optimal_squad` explains it (`idle_cash_note`).
 
 ## Changed
 
-- `transfer_suggestions` can return fewer options, and the hub's differential order can change (#43).
-- `league_analyzer`'s `win_probability` values change. A manager whose squad couldn't be fetched now gets a probability instead of 0 (#47).
-- `chip_strategy`'s `scan_window` is shorter between GW11 and GW19 (#54).
+- **One projection everywhere** ([#75](https://github.com/fantasypl/mcp/pull/75)): `optimal_squad`, `optimal_transfers` and `is_hit_worth_it` used a form-weighted projection, so a regular on a cold run, such as Haaland at 6.5 points per game, came out at 3.7 a game. They now use the same basis as `pick_xi` and the hub: points per game scaled by the share of games started. We tested it on 10 past gameweeks (GW29–38, 3,636 player-weeks): average error fell from 2.14 to 1.96 points, and it was better in every one of the ten. Optimiser picks change accordingly.
+- **Chip scores** are in projected points (Bench Boost, Free Hit) or `captain_score` (Triple Captain), so recommended weeks can move. The joint chip search no longer lets one chip's larger numbers decide the others' weeks.
+- **`transfer_suggestions` `fixture.opponent`** is now the opponent's short name. The team ID is in `opponent_id`.
+
+## Removed
+
+- **`ep_next`** from `fpl_manager_hub`, `captain_pick`, `player_comparison` and `squad_scout`, as announced in v0.3.0. Use `projected_points`. `squad_scout` also drops `ep_this`, `ep_note`, `ep_captain_suggestion` and `ep_rankings`, and ranks set-piece targets outside your squad by `form`. `player_comparison` still returns FPL's raw `ep_next` if you ask for it with `fields`.
+- **`chip_strategy` `confidence_score`**, as announced in v0.3.0. Use `chip_score` and `confidence`.
 
 ## Deprecated
 
-- `ep_next` (hub, `captain_pick`, `player_comparison`, `squad_scout`): unchanged in this release and removed in the next. Use `projected_points`.
-- `chip_strategy`'s `confidence_score`: equal to `chip_score` in this release and removed in the next. Use `chip_score` and `confidence`.
+- `gameweek` on the hub, `chip_strategy`, `rival_tracker` and `league_analyzer`: use `current_gameweek` or `planning_gameweek`. Removed in v0.5.0.
+- `chip_strategy` `chip_plays_by_gw`: use `chip_plays`. Removed in v0.5.0.
 
 ## Upgrade notes
 
-- If a prompt or script reads `ep_next` as a forecast, switch it to `projected_points` now.
-- If you compare `chip_strategy` figures across chips, use `confidence`. `chip_score` is only comparable between gameweeks for the same chip.
-- `fpl://calibration` reads a file. Run `fplctl calibrate` after each gameweek to keep it current. It writes to the fpl-mcp cache directory, or to `FPL_MCP_CALIBRATION_FILE` if set. Until a file exists, the resource says how to make one.
-- If you took hits, the hub's season totals drop by your total hit cost. They now match FPL.
-- `.mcpb` users can set "Your FPL team ID", "Your mini-leagues" and "FPL login" in the extension's settings. All three are optional.
+- Replace any use of `ep_next` with `projected_points`, and `confidence_score` with `chip_score`.
+- If you read a team ID from `transfer_suggestions`' `fixture.opponent`, read `opponent_id` instead.
+- Expect `optimal_squad`, `optimal_transfers` and `is_hit_worth_it` to suggest different players than in v0.3.0, because the projection has changed.
+- A 3-gameweek `plan_horizon` takes 10–15 seconds. Ask for it only when roll-or-use is the question.
 
 ## Known limitations
 
-- **FPL login** is tested against a fake OpenID provider and fake FPL endpoints, not a live FPL account. An expired login makes `my_team` return a clear error. Other tools fall back to public data.
-- **The missing prompt menu in Claude Desktop** (#27) is not yet confirmed fixed. Install this build and check the + menu.
-- **Injury status disagreeing with the app** ([#48](https://github.com/fantasypl/mcp/issues/48)) is not reproduced and stays open. Cached responses can be up to about 10 minutes old, or an hour while FPL's origin is returning errors.
-- **`captain_score` still weights `ep_next`**, so it counts form twice in 2026-27. Fixing it changes every captain ranking and needs its own backtest.
-- **League win probabilities** rest on a judgement call: each manager's scoring record is blended with 10 gameweeks of league average. More blending pulls leaders toward the luck-only figure. The model ignores squads, fixtures and injuries.
-- **Saved leagues** add time to the hub: 6.1s cold and 1.8s warm with three leagues, against 1.0s without.
-- **Calibration** uses the vaastav corpus, which currently ends at GW6 of 2026-27, so the table runs behind the live season.
-- **`pick_xi`** uses each player's season-to-date starts share, not recent starts.
+- **Not tested against the live FPL API.** Everything is tested on stored FPL data and stubs.
+- **Community intel source**: the remaining premierleague.com page could not be confirmed as a 2026-27 article. If chip predictions look wrong, check it first.
+- **Free Hit scores ignore the budget**, so they are an upper bound. The bias is the same every week, so they still rank weeks fairly.
+- **`captain_score` still weights `ep_next`** internally, so it counts form twice in 2026-27. Changing it needs its own backtest.
+- **clubelo.com** refuses automated requests with 403, so Elo captures keep the last good file.
 
 ## Install
 
 Download the `.mcpb` bundle for your platform below and install it in Claude Desktop, or run:
 
 ```bash
-go install github.com/fantasypl/mcp/cmd/fpl-mcp@v0.3.0
+go install github.com/fantasypl/mcp/cmd/fpl-mcp@v0.4.0
 ```
 
 See [README.md](https://github.com/fantasypl/mcp/blob/main/README.md) for setup and [CHANGELOG.md](https://github.com/fantasypl/mcp/blob/main/CHANGELOG.md) for the complete history.

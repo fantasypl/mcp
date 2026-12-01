@@ -102,22 +102,18 @@ type HubChipUsed struct {
 }
 
 type HubSquadEntry struct {
-	Slot          int     `json:"slot"`
-	Starter       bool    `json:"starter"`
-	ElementID     int     `json:"element_id"`
-	Name          string  `json:"name"`
-	Team          string  `json:"team"`
-	TeamFullName  string  `json:"team_full_name"`
-	Position      string  `json:"position"`
-	Cost          float64 `json:"cost"`                     // market price
-	PurchasePrice float64 `json:"purchase_price,omitempty"` // set when the transfer history is available
-	SellingPrice  float64 `json:"selling_price,omitempty"`  // set when the transfer history is available
-	Form          float64 `json:"form"`
-	PointsPerGame float64 `json:"points_per_game"`
-	// EPNext is FPL's raw ep_next. Deprecated: in 2026-27 FPL sets it equal
-	// to form, so it is not a projection. Kept for one release; use
-	// ProjectedPoints.
-	EPNext          float64  `json:"ep_next"`
+	Slot            int      `json:"slot"`
+	Starter         bool     `json:"starter"`
+	ElementID       int      `json:"element_id"`
+	Name            string   `json:"name"`
+	Team            string   `json:"team"`
+	TeamFullName    string   `json:"team_full_name"`
+	Position        string   `json:"position"`
+	Cost            float64  `json:"cost"`                     // market price
+	PurchasePrice   float64  `json:"purchase_price,omitempty"` // set when the transfer history is available
+	SellingPrice    float64  `json:"selling_price,omitempty"`  // set when the transfer history is available
+	Form            float64  `json:"form"`
+	PointsPerGame   float64  `json:"points_per_game"`
 	ProjectedPoints float64  `json:"projected_points"` // next-gameweek projection; see nextGameweekProjectionBasis
 	TotalPoints     int      `json:"total_points"`
 	ICTIndex        float64  `json:"ict_index"`
@@ -381,7 +377,7 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 			Slot: pick.Position, Starter: pick.Position <= 11, ElementID: p.ID,
 			Name: p.WebName, Team: shortName(team), TeamFullName: fullName(team),
 			Position: Position(p.ElementType), Cost: float64(p.NowCost) / 10,
-			Form: p.Form.Float(), PointsPerGame: p.PointsPerGame.Float(), EPNext: p.EPNext.Float(),
+			Form: p.Form.Float(), PointsPerGame: p.PointsPerGame.Float(),
 			ProjectedPoints: projectNextGameweek(p, nextGWWindow[p.Team], gamesPlayed[p.Team]),
 			TotalPoints:     p.TotalPoints, ICTIndex: p.ICTIndex.Float(),
 			IsCaptain: pick.IsCaptain, IsViceCaptain: pick.IsViceCaptain,

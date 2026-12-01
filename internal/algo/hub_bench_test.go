@@ -90,10 +90,10 @@ func TestManagerHubSuggestedBenchOrder(t *testing.T) {
 // ep_next (3.2 against 6.5) but the higher projection, so he comes first.
 func TestSuggestBenchOrderUsesProjectionNotEPNext(t *testing.T) {
 	squad := []HubSquadEntry{
-		{Slot: 12, ElementID: 1, Name: "GK", Position: "GKP", EPNext: 1, ProjectedPoints: 3.0},
-		{Slot: 13, ElementID: 2, Name: "Streaky", Position: "MID", EPNext: 6.5, ProjectedPoints: 3.9},
-		{Slot: 14, ElementID: 3, Name: "Gross", Position: "MID", EPNext: 3.2, ProjectedPoints: 8.9},
-		{Slot: 15, ElementID: 4, Name: "Spare", Position: "DEF", EPNext: 2.0, ProjectedPoints: 1.0},
+		{Slot: 12, ElementID: 1, Name: "GK", Position: "GKP", ProjectedPoints: 3.0},
+		{Slot: 13, ElementID: 2, Name: "Streaky", Position: "MID", ProjectedPoints: 3.9},
+		{Slot: 14, ElementID: 3, Name: "Gross", Position: "MID", ProjectedPoints: 8.9},
+		{Slot: 15, ElementID: 4, Name: "Spare", Position: "DEF", ProjectedPoints: 1.0},
 	}
 	got := suggestBenchOrder(squad)
 	want := []string{"GK", "Gross", "Streaky", "Spare"}

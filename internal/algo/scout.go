@@ -16,15 +16,11 @@ import (
 // thresholds. None of this is opinion — it's the FPL API's own numbers,
 // organised into a report on a specific squad.
 //
-// ep_next is reported as FPL publishes it, and ep_captain_suggestion and
-// ep_rankings still rank on it, because showing FPL's own figures is this
-// report's purpose. But FPL's ep_next is not a forecast in 2026-27: it equals
-// form for every available player (issue #42), so the report carries
-// scoutEPNote to say so. For a forward-looking figure, use the hub's
-// projected_points or pick_xi.
-
-// scoutEPNote is attached to every squad_scout report.
-const scoutEPNote = "ep_next, ep_this and every ep_ ranking here are FPL's own fields as FPL publishes them. In 2026-27 FPL sets ep_next equal to form (the last 30 days' average) for every available player, and to 0 for most flagged ones, so treat it as recent form, not a projection."
+// The report used to carry FPL's ep_next and ep_this, an ep_next captain
+// suggestion and an ep_next ranking. FPL sets ep_next equal to form in
+// 2026-27 (issue #42), so they were deprecated in v0.3.0 and removed in
+// v0.4.0. For a forward-looking figure, use the hub's projected_points or
+// pick_xi.
 
 // yellowThreshold is one Premier League suspension trigger: reaching count
 // yellow cards before gameweek beforeGW (nil = any time this season) incurs
@@ -134,7 +130,6 @@ type SquadScoutResult struct {
 	SuspensionWarnings    []CardRisk     `json:"suspension_warnings,omitempty"`
 	Insights              *ScoutInsights `json:"insights,omitempty"`
 	Summary               string         `json:"summary,omitempty"`
-	EPNote                string         `json:"ep_note,omitempty"` // says what ep_next really is; see scoutEPNote
 }
 
 type ScoutPlayer struct {
@@ -144,8 +139,6 @@ type ScoutPlayer struct {
 	Starter          bool           `json:"starter"`
 	Slot             int            `json:"slot"`
 	IsCaptain        bool           `json:"is_captain"`
-	EPNext           float64        `json:"ep_next"`
-	EPThis           float64        `json:"ep_this"`
 	ScoutRisks       []string       `json:"scout_risks,omitempty"`
 	SetPieces        SetPieceInfo   `json:"set_pieces"`
 	SuspensionRisk   SuspensionRisk `json:"suspension_risk"`
@@ -198,21 +191,6 @@ type BlankWarning struct {
 	Gameweek *int   `json:"gameweek"`
 }
 
-type EPCaptainSuggestion struct {
-	CurrentCaptain     string  `json:"current_captain"`
-	CurrentCaptainEP   float64 `json:"current_captain_ep"`
-	SuggestedCaptain   string  `json:"suggested_captain"`
-	SuggestedCaptainEP float64 `json:"suggested_captain_ep"`
-	EPDifference       float64 `json:"ep_difference"`
-}
-
-type EPRanking struct {
-	Name    string  `json:"name"`
-	Team    string  `json:"team"`
-	EPNext  float64 `json:"ep_next"`
-	Starter bool    `json:"starter"`
-}
-
 type SetPieceTaker struct {
 	Name            string   `json:"name"`
 	Team            string   `json:"team"`
@@ -224,19 +202,19 @@ type SetPieceTaker struct {
 }
 
 type ExternalSetPieceTarget struct {
-	Name      string   `json:"name"`
-	Team      string   `json:"team"`
-	Position  string   `json:"position"`
-	Cost      float64  `json:"cost"`
-	EPNext    float64  `json:"ep_next"`
+	Name     string  `json:"name"`
+	Team     string  `json:"team"`
+	Position string  `json:"position"`
+	Cost     float64 `json:"cost"`
+	// Form is FPL's form (the last 30 days' points per game). Targets are
+	// ranked by it, as they were by ep_next, which equals form in 2026-27.
+	Form      float64  `json:"form"`
 	Duties    []string `json:"duties"`
 	Ownership float64  `json:"ownership"`
 }
 
 type ScoutInsights struct {
 	BlankGWWarnings             []BlankWarning           `json:"blank_gw_warnings"`
-	EPCaptainSuggestion         *EPCaptainSuggestion     `json:"ep_captain_suggestion"`
-	EPRankings                  []EPRanking              `json:"ep_rankings"`
 	SetPieceTakersInSquad       []SetPieceTaker          `json:"set_piece_takers_in_squad"`
 	SetPieceTargetsOutsideSquad []ExternalSetPieceTarget `json:"set_piece_targets_outside_squad"`
 	YellowCardRisks             []CardRisk               `json:"yellow_card_risks"`
@@ -273,16 +251,10 @@ func (e *Engine) SquadScout(ctx context.Context, teamID int) (*SquadScoutResult,
 		fixtures = nil
 	}
 
-	type epEntry struct {
-		ep   float64
-		info *ScoutPlayer
-	}
-
 	var squadReport []ScoutPlayer
 	var blankWarnings []BlankWarning
 	var setPieceTakers []SetPieceTaker
 	var yellowRisks []CardRisk
-	var bestEP []epEntry
 
 	for _, pick := range picks.Picks {
 		p := playersByID[pick.Element]
@@ -290,14 +262,11 @@ func (e *Engine) SquadScout(ctx context.Context, teamID int) (*SquadScoutResult,
 			continue
 		}
 		team := shortName(teams[p.Team])
-		epNext := p.EPNext.Float()
-		epThis := p.EPThis.Float()
 		isStarter := pick.Position <= 11
 
 		info := ScoutPlayer{
 			Name: p.WebName, Team: team, Position: Position(p.ElementType),
 			Starter: isStarter, Slot: pick.Position, IsCaptain: pick.IsCaptain,
-			EPNext: epNext, EPThis: epThis,
 		}
 
 		if len(p.ScoutRisks) > 0 {
@@ -400,41 +369,7 @@ func (e *Engine) SquadScout(ctx context.Context, teamID int) (*SquadScoutResult,
 			}
 		}
 
-		bestEP = append(bestEP, epEntry{epNext, &info})
 		squadReport = append(squadReport, info)
-	}
-
-	// Stable, EP-descending: the basis for both the captain suggestion and
-	// the top-5 EP ranking below.
-	slices.SortStableFunc(bestEP, func(a, b epEntry) int {
-		switch {
-		case a.ep > b.ep:
-			return -1
-		case a.ep < b.ep:
-			return 1
-		default:
-			return 0
-		}
-	})
-
-	var currentCaptain *ScoutPlayer
-	for i := range squadReport {
-		if squadReport[i].IsCaptain {
-			currentCaptain = &squadReport[i]
-			break
-		}
-	}
-
-	var epSuggestion *EPCaptainSuggestion
-	if len(bestEP) > 0 && currentCaptain != nil {
-		best := bestEP[0]
-		if best.info.Name != currentCaptain.Name && best.ep > currentCaptain.EPNext {
-			epSuggestion = &EPCaptainSuggestion{
-				CurrentCaptain: currentCaptain.Name, CurrentCaptainEP: currentCaptain.EPNext,
-				SuggestedCaptain: best.info.Name, SuggestedCaptainEP: best.ep,
-				EPDifference: Round(best.ep-currentCaptain.EPNext, 1),
-			}
-		}
 	}
 
 	squadIDs := make(map[int]bool, len(picks.Picks))
@@ -464,34 +399,26 @@ func (e *Engine) SquadScout(ctx context.Context, teamID int) (*SquadScoutResult,
 		if fk != nil && *fk == 1 {
 			duties = append(duties, "direct free kicks")
 		}
-		ep := p.EPNext.Float()
-		if ep < 3.0 {
+		form := p.Form.Float()
+		if form < 3.0 {
 			continue
 		}
 		externalSetPiece = append(externalSetPiece, ExternalSetPieceTarget{
 			Name: p.WebName, Team: shortName(teams[p.Team]), Position: Position(p.ElementType),
-			Cost: float64(p.NowCost) / 10, EPNext: ep, Duties: duties,
+			Cost: float64(p.NowCost) / 10, Form: form, Duties: duties,
 			Ownership: p.SelectedByPercent.Float(),
 		})
 	}
 	slices.SortStableFunc(externalSetPiece, func(a, b ExternalSetPieceTarget) int {
 		switch {
-		case a.EPNext > b.EPNext:
+		case a.Form > b.Form:
 			return -1
-		case a.EPNext < b.EPNext:
+		case a.Form < b.Form:
 			return 1
 		default:
 			return 0
 		}
 	})
-
-	epRankings := make([]EPRanking, 0, 5)
-	for i := 0; i < len(bestEP) && i < 5; i++ {
-		epRankings = append(epRankings, EPRanking{
-			Name: bestEP[i].info.Name, Team: bestEP[i].info.Team,
-			EPNext: bestEP[i].ep, Starter: bestEP[i].info.Starter,
-		})
-	}
 
 	if blankWarnings == nil {
 		blankWarnings = []BlankWarning{}
@@ -511,20 +438,18 @@ func (e *Engine) SquadScout(ctx context.Context, teamID int) (*SquadScoutResult,
 	}
 
 	return &SquadScoutResult{
-		EPNote: scoutEPNote,
 		TeamID: teamID, Gameweek: currentGW, NextGameweek: nextGW,
 		SquadSize: len(squadReport), SquadReport: squadReport,
 		NumSuspensionWarnings: len(yellowRisks), SuspensionWarnings: yellowRisks,
 		Insights: &ScoutInsights{
-			BlankGWWarnings: blankWarnings, EPCaptainSuggestion: epSuggestion,
-			EPRankings: epRankings, SetPieceTakersInSquad: setPieceTakers,
+			BlankGWWarnings: blankWarnings, SetPieceTakersInSquad: setPieceTakers,
 			SetPieceTargetsOutsideSquad: extTop5, YellowCardRisks: yellowRisks,
 		},
-		Summary: buildScoutSummary(blankWarnings, epSuggestion, yellowRisks),
+		Summary: buildScoutSummary(blankWarnings, yellowRisks),
 	}, nil
 }
 
-func buildScoutSummary(blanks []BlankWarning, epCaptain *EPCaptainSuggestion, yellows []CardRisk) string {
+func buildScoutSummary(blanks []BlankWarning, yellows []CardRisk) string {
 	var parts []string
 
 	if len(blanks) > 0 {
@@ -533,14 +458,6 @@ func buildScoutSummary(blanks []BlankWarning, epCaptain *EPCaptainSuggestion, ye
 			names[i] = b.Name
 		}
 		parts = append(parts, fmt.Sprintf("Blank GW alert: %s have no fixture", strings.Join(names, ", ")))
-	}
-
-	if epCaptain != nil {
-		parts = append(parts, fmt.Sprintf(
-			"FPL's data suggests %s (EP %s) over %s (EP %s) as captain",
-			epCaptain.SuggestedCaptain, FloatStr(epCaptain.SuggestedCaptainEP),
-			epCaptain.CurrentCaptain, FloatStr(epCaptain.CurrentCaptainEP),
-		))
 	}
 
 	if len(yellows) > 0 {

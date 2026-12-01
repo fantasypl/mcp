@@ -800,7 +800,6 @@ type BBoostRecommendation struct {
 	Chip                string          `json:"chip"`
 	ChipCode            string          `json:"chip_code"`
 	RecommendedGameweek int             `json:"recommended_gameweek"`
-	ConfidenceScore     float64         `json:"confidence_score"` // deprecated: the same number as chip_score
 	Reasoning           string          `json:"reasoning"`
 	GWDetails           BBoostGWDetails `json:"gw_details"`
 	ChipConfidence
@@ -820,7 +819,6 @@ type TCRecommendation struct {
 	Chip                string            `json:"chip"`
 	ChipCode            string            `json:"chip_code"`
 	RecommendedGameweek int               `json:"recommended_gameweek"`
-	ConfidenceScore     float64           `json:"confidence_score"` // deprecated: the same number as chip_score
 	Reasoning           string            `json:"reasoning"`
 	GWDetails           BBoostGWDetails   `json:"gw_details"`
 	SuggestedCaptain    *SuggestedCaptain `json:"suggested_captain,omitempty"`
@@ -839,7 +837,6 @@ type FreeHitRecommendation struct {
 	Chip                string           `json:"chip"`
 	ChipCode            string           `json:"chip_code"`
 	RecommendedGameweek int              `json:"recommended_gameweek"`
-	ConfidenceScore     float64          `json:"confidence_score"` // deprecated: the same number as chip_score
 	Reasoning           string           `json:"reasoning"`
 	GWDetails           FreeHitGWDetails `json:"gw_details"`
 	ChipConfidence
@@ -854,7 +851,6 @@ type WildcardRecommendation struct {
 	Chip                string          `json:"chip"`
 	ChipCode            string          `json:"chip_code"`
 	RecommendedGameweek int             `json:"recommended_gameweek"`
-	ConfidenceScore     float64         `json:"confidence_score"` // deprecated: the same number as chip_score
 	Reasoning           string          `json:"reasoning"`
 	SquadIssues         SquadIssues     `json:"squad_issues"`
 	GWDetails           BBoostGWDetails `json:"gw_details"`
@@ -1306,7 +1302,7 @@ func buildBBoostRecommendation(a chipAssignment, stats *gwChipStats, assignment 
 
 	return &BBoostRecommendation{
 		Chip: "Bench Boost", ChipCode: "bboost", RecommendedGameweek: a.gw,
-		ConfidenceScore: Round(a.score, 1), Reasoning: strings.Join(parts, ". ") + ".",
+		Reasoning: strings.Join(parts, ". ") + ".",
 		GWDetails: BBoostGWDetails{
 			DGWTeams: stats.dgwTeams, PredictedDGWTeams: len(stats.predictedDGWTeams),
 			FixtureCount: stats.fixtureCount, AvgFDR: stats.avgFDR,
@@ -1336,7 +1332,7 @@ func buildTCRecommendation(a chipAssignment, stats *gwChipStats, teams map[int]*
 
 	rec := &TCRecommendation{
 		Chip: "Triple Captain", ChipCode: "3xc", RecommendedGameweek: a.gw,
-		ConfidenceScore: Round(a.score, 1), Reasoning: strings.Join(parts, ". ") + ".",
+		Reasoning: strings.Join(parts, ". ") + ".",
 		GWDetails: BBoostGWDetails{
 			DGWTeams: stats.dgwTeams, PredictedDGWTeams: len(stats.predictedDGWTeams),
 			FixtureCount: stats.fixtureCount, AvgFDR: stats.avgFDR,
@@ -1369,7 +1365,7 @@ func buildFreeHitRecommendation(a chipAssignment, stats *gwChipStats) *FreeHitRe
 
 	return &FreeHitRecommendation{
 		Chip: "Free Hit", ChipCode: "freehit", RecommendedGameweek: a.gw,
-		ConfidenceScore: Round(a.score, 1), Reasoning: strings.Join(parts, ". ") + ".",
+		Reasoning: strings.Join(parts, ". ") + ".",
 		GWDetails: FreeHitGWDetails{
 			DGWTeams: stats.dgwTeams, PredictedDGWTeams: len(stats.predictedDGWTeams),
 			BlankTeams: stats.blankTeams, FixtureCount: stats.fixtureCount, AvgFDR: stats.avgFDR,
@@ -1431,7 +1427,7 @@ func buildWildcardRecommendation(a chipAssignment, stats *gwChipStats, squadPlay
 
 	return &WildcardRecommendation{
 		Chip: "Wildcard", ChipCode: "wildcard", RecommendedGameweek: a.gw,
-		ConfidenceScore: Round(a.score, 1), Reasoning: strings.Join(parts, ". ") + ".",
+		Reasoning:   strings.Join(parts, ". ") + ".",
 		SquadIssues: SquadIssues{PoorFormToughFixtures: troubled, InjuredOrDoubtful: injured},
 		GWDetails: BBoostGWDetails{
 			DGWTeams: stats.dgwTeams, PredictedDGWTeams: len(stats.predictedDGWTeams),
