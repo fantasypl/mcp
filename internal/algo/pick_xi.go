@@ -2,7 +2,9 @@ package algo
 
 import (
 	"context"
+	"errors"
 	"fmt"
+	"net/http"
 	"slices"
 	"strings"
 
@@ -158,6 +160,10 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 		squadGW = bootstrap.CurrentGameweek()
 		picks, err = e.client.TeamPicks(ctx, teamID, squadGW)
 		if err != nil {
+			var he *fpl.HTTPError
+			if errors.As(err, &he) && he.StatusCode != http.StatusNotFound && he.StatusCode != http.StatusBadRequest {
+				return &PickXIError{Error: fmt.Sprintf("Could not fetch picks for team %d: FPL answered with HTTP %d, which points to FPL being busy or down rather than a wrong team ID. Try again in a minute.", teamID, he.StatusCode)}, nil
+			}
 			return &PickXIError{Error: fmt.Sprintf("Could not fetch picks for team %d. Check the team ID is correct.", teamID)}, nil
 		}
 	}
