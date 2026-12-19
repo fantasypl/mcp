@@ -217,6 +217,7 @@ func TestPickXIUnknownTeam(t *testing.T) {
 // already made must still show up when the login belongs to that manager.
 func TestPickXIAppliesPendingTransfersForOwnTeam(t *testing.T) {
 	e := pickXIEngine(t)
+	nextGW := 2 // the fixture only has picks for gameweek 1, so this one falls back
 
 	// Swap the bench goalkeeper for a goalkeeper outside the squad.
 	inSquad := map[int]bool{}
@@ -241,7 +242,7 @@ func TestPickXIAppliesPendingTransfersForOwnTeam(t *testing.T) {
 	}
 	e.MyTeamSource = &fakeMyTeam{entry: syntheticTeamID, team: mt}
 
-	got, err := e.PickXI(context.Background(), syntheticTeamID, nil)
+	got, err := e.PickXI(context.Background(), syntheticTeamID, &nextGW)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -267,8 +268,9 @@ func TestPickXIWithoutLoginSaysPendingTransfersAreMissing(t *testing.T) {
 	} {
 		t.Run(name, func(t *testing.T) {
 			e := pickXIEngine(t)
+			nextGW := 2
 			e.MyTeamSource = src
-			got, err := e.PickXI(context.Background(), syntheticTeamID, nil)
+			got, err := e.PickXI(context.Background(), syntheticTeamID, &nextGW)
 			if err != nil {
 				t.Fatal(err)
 			}
