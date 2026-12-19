@@ -23,6 +23,37 @@ type MyTeamSource interface {
 // logged-in my-team endpoint rather than computed from public data.
 const PurchaseFromMyTeam = "fpl_my_team"
 
+// ownMyTeam returns the logged-in manager's team when the login belongs to
+// teamID. It returns nil when there is no login, the login is another
+// manager's, or the fetch fails, so callers keep their public-data path.
+func (e *Engine) ownMyTeam(ctx context.Context, teamID int) *fpl.MyTeam {
+	if e.MyTeamSource == nil {
+		return nil
+	}
+	entry, err := e.MyTeamSource.MyEntry(ctx)
+	if err != nil || entry != teamID {
+		return nil
+	}
+	mt, err := e.MyTeamSource.MyTeam(ctx, entry)
+	if err != nil || mt == nil || len(mt.Picks) == 0 {
+		return nil
+	}
+	return mt
+}
+
+// picksFromMyTeam converts my-team's squad to the public picks shape, so code
+// that reads picks can use the squad with pending transfers applied.
+func picksFromMyTeam(mt *fpl.MyTeam) *fpl.TeamPicks {
+	out := &fpl.TeamPicks{Picks: make([]fpl.Pick, 0, len(mt.Picks))}
+	for _, pk := range mt.Picks {
+		out.Picks = append(out.Picks, fpl.Pick{
+			Element: pk.Element, Position: pk.Position, Multiplier: pk.Multiplier,
+			IsCaptain: pk.IsCaptain, IsViceCaptain: pk.IsViceCaptain,
+		})
+	}
+	return out
+}
+
 // myTeamPrices returns FPL's own purchase and selling prices for the squad
 // when the login belongs to teamID, keyed by player ID. It returns nil when
 // there is no login, the login is another manager's, or the fetch fails:

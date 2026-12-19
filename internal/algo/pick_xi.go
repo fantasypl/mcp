@@ -132,6 +132,13 @@ type PickXIResult struct {
 	AlternativeFormations []FormationOption `json:"alternative_formations"`
 	FixtureExposure       []FixtureExposure `json:"fixture_exposure"`
 	ChangesFromYourXI     XIChanges         `json:"changes_from_your_xi"`
+	// PendingTransfersApplied is set only when the squad came from an earlier
+	// gameweek's picks, because the target gameweek's picks do not exist yet.
+	// It is true when the squad was read from FPL's my-team endpoint, which
+	// has pending transfers applied, and false when it was the public picks.
+	PendingTransfersApplied *bool `json:"pending_transfers_applied,omitempty"`
+	// Note explains a squad that may be out of date.
+	Note string `json:"note,omitempty"`
 }
 
 // PickXI picks the line-up for a manager's squad in gameweek gw (default:
@@ -159,6 +166,21 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 		picks, err = e.client.TeamPicks(ctx, teamID, squadGW)
 		if err != nil {
 			return &PickXIError{Error: fmt.Sprintf("Could not fetch picks for team %d. Check the team ID is correct.", teamID)}, nil
+		}
+	}
+
+	// The fallback squad is the last deadline's picks, so a transfer made
+	// since then is missing. For the logged-in manager's own team, FPL's
+	// my-team endpoint has pending transfers applied; use that instead.
+	var pendingApplied *bool
+	var note string
+	if squadGW != targetGW {
+		if mt := e.ownMyTeam(ctx, teamID); mt != nil {
+			picks = picksFromMyTeam(mt)
+			pendingApplied = ptr(true)
+		} else {
+			pendingApplied = ptr(false)
+			note = fmt.Sprintf("Squad read from gameweek %d's public picks, so transfers made since then are not included. Log in with fpl_login and use your own team ID to include them.", squadGW)
 		}
 	}
 
@@ -209,9 +231,11 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 		TeamID: teamID, Gameweek: targetGW, SquadFromGameweek: squadGW, Method: pickXIMethod, FDRBasis: fdrBasis,
 		Formation: best.formation, XIPickScore: Round(best.score, 2),
 		StartingXI: xi, Bench: bench, Captain: captain, ViceCaptain: vice,
-		AlternativeFormations: alternatives,
-		FixtureExposure:       fixtureExposure(xi, bench),
-		ChangesFromYourXI:     changes,
+		AlternativeFormations:   alternatives,
+		FixtureExposure:         fixtureExposure(xi, bench),
+		ChangesFromYourXI:       changes,
+		PendingTransfersApplied: pendingApplied,
+		Note:                    note,
 	}, nil
 }
 

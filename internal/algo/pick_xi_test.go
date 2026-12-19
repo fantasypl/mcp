@@ -211,3 +211,74 @@ func TestPickXIUnknownTeam(t *testing.T) {
 		t.Errorf("got %#v, want a PickXIError naming the team", got)
 	}
 }
+
+// Issue #77: before the deadline the target gameweek's picks do not exist, so
+// pick_xi falls back to the last deadline's picks. A transfer the manager has
+// already made must still show up when the login belongs to that manager.
+func TestPickXIAppliesPendingTransfersForOwnTeam(t *testing.T) {
+	e := pickXIEngine(t)
+
+	// Swap the bench goalkeeper for a goalkeeper outside the squad.
+	inSquad := map[int]bool{}
+	mt := squad1MyTeam(t, e)
+	for _, pk := range mt.Picks {
+		inSquad[pk.Element] = true
+	}
+	var newGK int
+	for _, p := range e.client.(*StubClient).bootstrap.Elements {
+		if p.ElementType == 1 && !inSquad[p.ID] {
+			newGK = p.ID
+			break
+		}
+	}
+	if newGK == 0 {
+		t.Fatal("no spare goalkeeper in the fixture")
+	}
+	for i := range mt.Picks {
+		if mt.Picks[i].Element == forsterID {
+			mt.Picks[i].Element = newGK
+		}
+	}
+	e.MyTeamSource = &fakeMyTeam{entry: syntheticTeamID, team: mt}
+
+	got, err := e.PickXI(context.Background(), syntheticTeamID, nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := got.(*PickXIResult)
+	if res.PendingTransfersApplied == nil || !*res.PendingTransfersApplied {
+		t.Fatalf("pending_transfers_applied = %v, want true", res.PendingTransfersApplied)
+	}
+	ids := map[int]bool{}
+	for _, p := range append(slices.Clone(res.StartingXI), res.Bench...) {
+		ids[p.ID] = true
+	}
+	if !ids[newGK] || ids[forsterID] {
+		t.Errorf("squad has new goalkeeper %d = %v and sold goalkeeper %d = %v; want true and false", newGK, ids[newGK], forsterID, ids[forsterID])
+	}
+}
+
+// Without a login, or with another manager's, the public picks are used and
+// the result says transfers since the last deadline are not seen.
+func TestPickXIWithoutLoginSaysPendingTransfersAreMissing(t *testing.T) {
+	for name, src := range map[string]MyTeamSource{
+		"no login":      nil,
+		"other manager": &fakeMyTeam{entry: syntheticTeamID + 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := pickXIEngine(t)
+			e.MyTeamSource = src
+			got, err := e.PickXI(context.Background(), syntheticTeamID, nil)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res := got.(*PickXIResult)
+			if res.PendingTransfersApplied == nil || *res.PendingTransfersApplied {
+				t.Errorf("pending_transfers_applied = %v, want false", res.PendingTransfersApplied)
+			}
+			if !strings.Contains(res.Note, "transfers made since") {
+				t.Errorf("note = %q, want it to say later transfers are missing", res.Note)
+			}
+		})
+	}
+}
