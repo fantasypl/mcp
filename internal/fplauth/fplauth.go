@@ -267,7 +267,9 @@ func oauthCode(code string) string {
 		return ""
 	}
 	for _, r := range code {
-		if !(r >= 'a' && r <= 'z' || r >= '0' && r <= '9' || r == '_') {
+		isLower := r >= 'a' && r <= 'z'
+		isDigit := r >= '0' && r <= '9'
+		if !isLower && !isDigit && r != '_' {
 			return ""
 		}
 	}
