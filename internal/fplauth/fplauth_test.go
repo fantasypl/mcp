@@ -5,6 +5,7 @@ import (
 	"encoding/json"
 	"errors"
 	"fmt"
+	"log"
 	"net/http"
 	"net/http/httptest"
 	"os"
@@ -64,7 +65,8 @@ type provider struct {
 	next   int
 	issuer string // overrides the discovered issuer when set
 	calls  int
-	status int // forces a token endpoint status when set
+	status int    // forces a token endpoint status when set
+	body   string // body sent with a forced status
 }
 
 func newProvider(t *testing.T, valid ...string) *provider {
@@ -86,6 +88,7 @@ func newProvider(t *testing.T, valid ...string) *provider {
 		p.calls++
 		if p.status != 0 {
 			w.WriteHeader(p.status)
+			fmt.Fprint(w, p.body)
 			return
 		}
 		if r.FormValue("grant_type") != "refresh_token" || r.FormValue("client_id") != "client-1" {
@@ -242,5 +245,66 @@ func TestDiscoveryRejectsForeignTokenEndpoint(t *testing.T) {
 	}
 	if p.calls != 0 {
 		t.Errorf("token endpoint called %d times, want 0", p.calls)
+	}
+}
+
+func TestRefusalNamesTheOAuthErrorCode(t *testing.T) {
+	p := newProvider(t, "rt-1")
+	p.status = http.StatusBadRequest
+	p.body = `{"error":"invalid_client","error_description":"secret detail"}`
+	_, err := p.source("", "rt-1").AccessToken(context.Background())
+	if err == nil || !strings.Contains(err.Error(), "invalid_client") {
+		t.Fatalf("got %v, want the invalid_client code in the message", err)
+	}
+	if err.Error() == Expired || strings.Contains(err.Error(), "secret detail") {
+		t.Errorf("got %q, want the code only and not the expired message", err)
+	}
+}
+
+func TestInvalidGrantStillMeansExpired(t *testing.T) {
+	p := newProvider(t, "rt-1")
+	p.status = http.StatusBadRequest
+	p.body = `{"error":"invalid_grant"}`
+	_, err := p.source("", "rt-1").AccessToken(context.Background())
+	var ae *Error
+	if !errors.As(err, &ae) || ae.Msg != Expired {
+		t.Fatalf("got %v, want Expired", err)
+	}
+}
+
+func TestOAuthCodeDropsFreeText(t *testing.T) {
+	for in, want := range map[string]string{
+		"invalid_grant":         "invalid_grant",
+		"":                      "",
+		"Bad Code!":             "",
+		"rt-secret-123":         "",
+		strings.Repeat("a", 41): "",
+	} {
+		if got := oauthCode(in); got != want {
+			t.Errorf("oauthCode(%q) = %q, want %q", in, got, want)
+		}
+	}
+}
+
+func TestSaveFailureIsReportedNotSilent(t *testing.T) {
+	var logged strings.Builder
+	log.SetOutput(&logged)
+	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+
+	p := newProvider(t, "rt-pasted")
+	// A state "directory" that is really a file makes every save fail.
+	blocker := filepath.Join(t.TempDir(), "blocker")
+	if err := os.WriteFile(blocker, []byte("x"), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	s := p.source(filepath.Join(blocker, "auth"), "rt-pasted")
+	if _, err := s.AccessToken(context.Background()); err != nil {
+		t.Fatalf("the rotated token still works in memory: %v", err)
+	}
+	if !strings.Contains(logged.String(), "could not save") {
+		t.Errorf("log = %q, want a warning that the rotated login was not saved", logged.String())
+	}
+	if strings.Contains(logged.String(), "rt-rotated") || strings.Contains(logged.String(), "rt-pasted") {
+		t.Errorf("log leaks a token: %q", logged.String())
 	}
 }
