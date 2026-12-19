@@ -236,6 +236,7 @@ func main() {
 // main so tests can drive it over an in-memory transport instead of stdio.
 func newServer(client *fpl.Client) *mcp.Server {
 	engine := algo.NewEngine(client)
+	engine.Version = version
 	// Best-effort: the finishing-regression, congestion, and role-change
 	// signals degrade to absent, never fatal, if the user's cache dir can't
 	// be resolved — see Engine.FinishingLuckSource's, .CongestionSource's,
