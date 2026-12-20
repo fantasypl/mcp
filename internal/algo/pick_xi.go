@@ -175,12 +175,18 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 	var pendingApplied *bool
 	var note string
 	if squadGW != targetGW {
-		if mt := e.ownMyTeam(ctx, teamID); mt != nil {
+		switch mt, why := e.ownMyTeam(ctx, teamID); {
+		case mt != nil && targetGW >= bootstrap.NextGameweek():
 			picks = picksFromMyTeam(mt)
 			pendingApplied = ptr(true)
-		} else {
+		case mt != nil:
+			// my-team is the squad for the next deadline, not for a past
+			// gameweek the caller asked about.
 			pendingApplied = ptr(false)
-			note = fmt.Sprintf("Squad read from gameweek %d's public picks, so transfers made since then are not included. Log in with fpl_login and use your own team ID to include them.", squadGW)
+			note = fmt.Sprintf("Gameweek %d has already started, so the squad is gameweek %d's public picks.", targetGW, squadGW)
+		default:
+			pendingApplied = ptr(false)
+			note = fmt.Sprintf("Squad read from gameweek %d's public picks, so transfers made since then are not included, because %s. Log in with fpl_login and use your own team ID to include them.", squadGW, why)
 		}
 	}
 

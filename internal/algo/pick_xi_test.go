@@ -2,6 +2,7 @@ package algo
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -259,17 +260,31 @@ func TestPickXIAppliesPendingTransfersForOwnTeam(t *testing.T) {
 	}
 }
 
-// Without a login, or with another manager's, the public picks are used and
-// the result says transfers since the last deadline are not seen.
-func TestPickXIWithoutLoginSaysPendingTransfersAreMissing(t *testing.T) {
-	for name, src := range map[string]MyTeamSource{
-		"no login":      nil,
-		"other manager": &fakeMyTeam{entry: syntheticTeamID + 1},
-	} {
-		t.Run(name, func(t *testing.T) {
+// Without a usable login the public picks are used, and the note says which
+// of the possible reasons applies, so an expired login is not reported as a
+// missing one.
+func TestPickXIWithoutUsableLoginSaysWhy(t *testing.T) {
+	cases := []struct {
+		name    string
+		src     func(t *testing.T, e *Engine) MyTeamSource
+		wantWhy string
+	}{
+		{"no login", func(*testing.T, *Engine) MyTeamSource { return nil }, "no fpl_login is configured"},
+		{"other manager", func(*testing.T, *Engine) MyTeamSource { return &fakeMyTeam{entry: syntheticTeamID + 1} }, "different team"},
+		{"login failure", func(*testing.T, *Engine) MyTeamSource {
+			return &fakeMyTeam{entry: syntheticTeamID, err: errors.New("FPL login was refused")}
+		}, "could not be used (FPL login was refused)"},
+		{"short squad", func(t *testing.T, e *Engine) MyTeamSource {
+			mt := squad1MyTeam(t, e)
+			mt.Picks = mt.Picks[:14]
+			return &fakeMyTeam{entry: syntheticTeamID, team: mt}
+		}, "full squad"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
 			e := pickXIEngine(t)
 			nextGW := 2
-			e.MyTeamSource = src
+			e.MyTeamSource = tc.src(t, e)
 			got, err := e.PickXI(context.Background(), syntheticTeamID, &nextGW)
 			if err != nil {
 				t.Fatal(err)
@@ -278,8 +293,8 @@ func TestPickXIWithoutLoginSaysPendingTransfersAreMissing(t *testing.T) {
 			if res.PendingTransfersApplied == nil || *res.PendingTransfersApplied {
 				t.Errorf("pending_transfers_applied = %v, want false", res.PendingTransfersApplied)
 			}
-			if !strings.Contains(res.Note, "transfers made since") {
-				t.Errorf("note = %q, want it to say later transfers are missing", res.Note)
+			if !strings.Contains(res.Note, "transfers made since") || !strings.Contains(res.Note, tc.wantWhy) {
+				t.Errorf("note = %q, want it to say transfers are missing and contain %q", res.Note, tc.wantWhy)
 			}
 		})
 	}
