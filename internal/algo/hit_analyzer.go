@@ -108,7 +108,12 @@ type HitAnalysis struct {
 	HitCost                 int     `json:"hit_cost"`
 	// FreeTransfer is true when the manager has a free transfer available, so
 	// no points hit applies and HitCost is 0.
-	FreeTransfer bool    `json:"free_transfer,omitempty"`
+	FreeTransfer bool `json:"free_transfer,omitempty"`
+	// HitCostBasis says where hit_cost came from, and is set only when a team
+	// ID is given: "fpl_my_team" when the logged-in manager's own transfer
+	// state was read, "assumed_paid_transfer" when it could not be, in which
+	// case a free transfer is not accounted for.
+	HitCostBasis string  `json:"hit_cost_basis,omitempty"`
 	NetAfterHit  float64 `json:"net_after_hit"`
 	HitWorthIt   bool    `json:"hit_worth_it"`
 	Confidence   string  `json:"confidence"`
@@ -336,22 +341,58 @@ func freeTransferVerdict(out, in *fpl.Player, netGain float64, gws int, worthIt 
 // manager's bank and the outgoing player's selling price. The projection
 // itself is unchanged. When the team cannot be fetched, or the outgoing
 // player is not in it, the budget block says so instead of failing the call.
+// ownTransfers returns the transfer state from FPL's my-team endpoint when
+// the login belongs to teamID, and nil when there is no login, it is another
+// manager's, or the fetch fails.
+func (e *Engine) ownTransfers(ctx context.Context, teamID int) *fpl.MyTeamTransfers {
+	if e.MyTeamSource == nil {
+		return nil
+	}
+	entry, err := e.MyTeamSource.MyEntry(ctx)
+	if err != nil || entry != teamID {
+		return nil
+	}
+	mt, err := e.MyTeamSource.MyTeam(ctx, entry)
+	if err != nil || mt == nil {
+		return nil
+	}
+	return &mt.Transfers
+}
+
+// Sources of the transfer cost in HitAnalysis.HitCostBasis.
+const (
+	hitCostFromMyTeam = "fpl_my_team"
+	hitCostAssumed    = "assumed_paid_transfer"
+)
+
+// transferCost returns the points the move being analysed would cost, and
+// where that came from. It is 0 only when the logged-in manager owns teamID
+// and FPL's my-team endpoint shows a free transfer still unused (or an
+// unlimited chip). Public data cannot see transfers made since the last
+// deadline, and the free-transfer count it yields is only an estimate that is
+// never below 1, so for any other team the paid cost is assumed.
+func (e *Engine) transferCost(ctx context.Context, teamID int) (int, string) {
+	mt := e.ownTransfers(ctx, teamID)
+	if mt == nil {
+		return hitCost, hitCostAssumed
+	}
+	t := myTeamTransferState(*mt)
+	if t.Unlimited || t.Made < *t.FreeTransfers {
+		return 0, hitCostFromMyTeam
+	}
+	return hitCost, hitCostFromMyTeam
+}
+
 func (e *Engine) AnalyzeHitForTeam(ctx context.Context, teamID, playerOutID, playerInID, gameweeksAhead int) (*HitResult, error) {
-	bootstrap, err := e.client.Bootstrap(ctx)
-	if err != nil {
-		return nil, err
-	}
-	// A manager with a free transfer pays no points for one move, so the -4
-	// only applies when none is left. If the status cannot be read, fall
-	// back to the paid-transfer cost.
-	status, statusErr := e.client.ManagerStatus(ctx, teamID, bootstrap)
-	cost := hitCost
-	if statusErr == nil && status.FreeTransfers > 0 {
-		cost = 0
-	}
+	cost, basis := e.transferCost(ctx, teamID)
 	res, err := e.analyzeHit(ctx, playerOutID, playerInID, gameweeksAhead, cost)
 	if err != nil || res.Error != "" {
 		return res, err
+	}
+	res.Analysis.HitCostBasis = basis
+	bootstrap, err := e.client.Bootstrap(ctx)
+	if err != nil {
+		return nil, err
 	}
 	var out, in *fpl.Player
 	for i := range bootstrap.Elements {
@@ -368,7 +409,8 @@ func (e *Engine) AnalyzeHitForTeam(ctx context.Context, teamID, playerOutID, pla
 	}
 	res.Budget = b
 
-	if statusErr != nil {
+	status, err := e.client.ManagerStatus(ctx, teamID, bootstrap)
+	if err != nil {
 		b.Note = fmt.Sprintf("Could not fetch team %d, so affordability was not checked.", teamID)
 		return res, nil
 	}

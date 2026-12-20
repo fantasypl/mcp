@@ -4,7 +4,6 @@ import (
 	"context"
 	"strings"
 	"testing"
-	"time"
 
 	"github.com/fantasypl/mcp/internal/fpl"
 )
@@ -45,30 +44,67 @@ func TestAnalyzeHitWithFreeTransferCostsNothing(t *testing.T) {
 	}
 }
 
-// AnalyzeHitForTeam picks the cost from the manager's free transfers.
-func TestAnalyzeHitForTeamHonoursFreeTransfers(t *testing.T) {
-	b := loadJSON[*fpl.Bootstrap](t, testdataPath("bootstrap_midseason.json"))
-	c := NewStubClient(b, loadJSON[[]fpl.Fixture](t, testdataPath("fixtures.json")))
-	c.SetTeamPicks(syntheticTeamID, 1, loadJSON[*fpl.TeamPicks](t, testdataPath("picks_squad1.json")))
-	c.SetHistory(syntheticTeamID, loadJSON[*fpl.TeamHistory](t, testdataPath("history_squad1.json")))
-	c.SetTransfers(syntheticTeamID, squad1Transfers)
-	e := NewEngine(c)
-	e.Now = func() time.Time { return goldenClock }
+// AnalyzeHitForTeam reads the logged-in manager's own transfer state: a free
+// transfer left (or an unlimited chip) costs nothing, a used one costs 4.
+func TestAnalyzeHitForTeamUsesMyTeamTransferState(t *testing.T) {
+	two, one := 2, 1
+	cases := []struct {
+		name      string
+		transfers fpl.MyTeamTransfers
+		wantCost  int
+	}{
+		{"one free, none made", fpl.MyTeamTransfers{Limit: &one, Made: 0}, 0},
+		{"one free, already made one", fpl.MyTeamTransfers{Limit: &one, Made: 1}, -4},
+		{"two free, one made", fpl.MyTeamTransfers{Limit: &two, Made: 1}, 0},
+		{"two free, both made", fpl.MyTeamTransfers{Limit: &two, Made: 2}, -4},
+		{"unlimited chip", fpl.MyTeamTransfers{Limit: nil, Made: 3}, 0},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := newEngineWithSquadAndHistory(t, "midseason")
+			mt := squad1MyTeam(t, e)
+			mt.Transfers = tc.transfers
+			e.MyTeamSource = &fakeMyTeam{entry: syntheticTeamID, team: mt}
 
-	status, err := c.ManagerStatus(context.Background(), syntheticTeamID, b)
-	if err != nil {
-		t.Fatal(err)
+			got, err := e.AnalyzeHitForTeam(context.Background(), syntheticTeamID, 411, 426, 5)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Analysis.HitCost != tc.wantCost {
+				t.Errorf("hit_cost = %d, want %d", got.Analysis.HitCost, tc.wantCost)
+			}
+			if got.Analysis.HitCostBasis != "fpl_my_team" {
+				t.Errorf("hit_cost_basis = %q, want fpl_my_team", got.Analysis.HitCostBasis)
+			}
+			if free := tc.wantCost == 0; got.Analysis.FreeTransfer != free {
+				t.Errorf("free_transfer = %v, want %v", got.Analysis.FreeTransfer, free)
+			}
+		})
 	}
-	got, err := e.AnalyzeHitForTeam(context.Background(), syntheticTeamID, 426, 411, 5)
-	if err != nil {
-		t.Fatal(err)
-	}
-	wantCost := -4
-	if status.FreeTransfers > 0 {
-		wantCost = 0
-	}
-	if got.Analysis.HitCost != wantCost {
-		t.Errorf("hit_cost = %d with %d free transfers, want %d", got.Analysis.HitCost, status.FreeTransfers, wantCost)
+}
+
+// Public data cannot show transfers made since the last deadline, and its
+// free-transfer estimate is never below 1, so without the manager's own login
+// the paid cost stays and the result says it was assumed.
+func TestAnalyzeHitForTeamAssumesPaidTransferWithoutOwnLogin(t *testing.T) {
+	for name, src := range map[string]MyTeamSource{
+		"no login":      nil,
+		"other manager": &fakeMyTeam{entry: syntheticTeamID + 1},
+	} {
+		t.Run(name, func(t *testing.T) {
+			e := newEngineWithSquadAndHistory(t, "midseason")
+			e.MyTeamSource = src
+			got, err := e.AnalyzeHitForTeam(context.Background(), syntheticTeamID, 411, 426, 5)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if got.Analysis.HitCost != -4 || got.Analysis.FreeTransfer {
+				t.Errorf("hit_cost = %d, free_transfer = %v; want -4 and false", got.Analysis.HitCost, got.Analysis.FreeTransfer)
+			}
+			if got.Analysis.HitCostBasis != "assumed_paid_transfer" {
+				t.Errorf("hit_cost_basis = %q, want assumed_paid_transfer", got.Analysis.HitCostBasis)
+			}
+		})
 	}
 }
 
