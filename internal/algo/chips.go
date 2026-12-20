@@ -904,7 +904,7 @@ func (e *Engine) ChipStrategy(ctx context.Context, teamID int) (any, error) {
 	picks, err := e.client.TeamPicks(ctx, teamID, currentGW)
 	if err != nil {
 		return &ChipStrategyResult{
-			Error: fmt.Sprintf("Could not fetch picks for team %d. Check the team ID is correct.", teamID),
+			Error: couldNotFetch("picks", teamID, err),
 		}, nil
 	}
 	history, err := e.client.TeamHistory(ctx, teamID)

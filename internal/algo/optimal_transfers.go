@@ -463,7 +463,7 @@ func (e *Engine) loadTransferContext(ctx context.Context, teamID int, gameweek *
 		picks, pErr = e.client.TeamPicks(ctx, teamID, currentGW)
 		if pErr != nil {
 			return nil, &TransferError{
-				Error: fmt.Sprintf("Could not fetch picks for team %d. Check the team ID is correct.", teamID),
+				Error: couldNotFetch("picks", teamID, pErr),
 			}, nil
 		}
 	}

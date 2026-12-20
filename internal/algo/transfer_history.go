@@ -2,7 +2,6 @@ package algo
 
 import (
 	"context"
-	"fmt"
 	"slices"
 
 	"github.com/fantasypl/mcp/internal/fpl"
@@ -88,7 +87,7 @@ func (e *Engine) TransferHistory(ctx context.Context, teamID int) (any, error) {
 	transfers, err := e.client.ManagerTransfers(ctx, teamID)
 	if err != nil {
 		return &TransferError{
-			Error: fmt.Sprintf("Could not fetch transfer history for team %d. Check the team ID is correct.", teamID),
+			Error: couldNotFetch("transfer history", teamID, err),
 		}, nil
 	}
 

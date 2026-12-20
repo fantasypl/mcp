@@ -104,7 +104,7 @@ func (e *Engine) ManagerHistory(ctx context.Context, teamID int) (any, error) {
 	}
 	history, err := e.client.TeamHistory(ctx, teamID)
 	if err != nil {
-		return &ManagerHistoryError{Error: fmt.Sprintf("Could not fetch history for team %d. Check the team ID is correct.", teamID)}, nil
+		return &ManagerHistoryError{Error: couldNotFetch("history", teamID, err)}, nil
 	}
 
 	names := make(map[int]string, len(bootstrap.Elements))
