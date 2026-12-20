@@ -101,7 +101,7 @@ func fetchAuthed[T any](ctx context.Context, c *Client, path string, ttl time.Du
 	}
 	// The login service handed out a token and FPL's API refused it twice, so
 	// this is not the refresh token being refused. Say which step failed.
-	return zero, &fplauth.Error{Msg: fmt.Sprintf("FPL's API rejected a freshly issued login token twice (HTTP %d), so the saved login is probably signed out. Copy a fresh login with the README's console snippet and paste it into fpl_login (or FPL_MCP_LOGIN). If a new login fails the same way, report it with this message", lastStatus)}
+	return zero, &fplauth.Error{Msg: fmt.Sprintf("FPL's API rejected the login token twice (last HTTP %d), so the saved login is probably signed out. Copy a fresh login with the README's console snippet and paste it into fpl_login (or FPL_MCP_LOGIN). If a new login fails the same way, report it with this message", lastStatus)}
 }
 
 // MyEntry returns the entry (team) ID of the logged-in account.

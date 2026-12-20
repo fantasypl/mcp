@@ -219,10 +219,11 @@ func (s *Source) refresh(ctx context.Context) error {
 	}
 	switch {
 	case (status == http.StatusBadRequest || status == http.StatusUnauthorized) && tok.Error != "" && tok.Error != "invalid_grant":
-		// The provider refused the request for a reason other than a dead
-		// refresh token, for example a wrong client_id in fpl_login.
+		// The provider refused the request without saying the refresh token
+		// is dead. Providers differ on which code a dead token gets, so name
+		// both likely causes instead of assuming one.
 		s.accessToken = ""
-		return &Error{Msg: fmt.Sprintf("FPL login service refused the token request (%s). Check the authority and client_id in fpl_login, or copy a fresh login with the README's console snippet", tok.Error)}
+		return &Error{Msg: fmt.Sprintf("FPL login service refused the token request (%s). The saved login may be dead, or the authority or client_id in fpl_login may be wrong. Copy a fresh login with the README's console snippet first, and check authority and client_id if a fresh one fails the same way", tok.Error)}
 	case status == http.StatusBadRequest || status == http.StatusUnauthorized:
 		s.accessToken = ""
 		return &Error{Msg: Expired}
@@ -255,25 +256,29 @@ type tokenResponse struct {
 	RefreshToken string `json:"refresh_token"`
 	ExpiresIn    int    `json:"expires_in"`
 	// Error is the OAuth error code ("invalid_grant", ...) of a refused
-	// request. Only a short, plain code is kept; see oauthCode.
+	// request. Only the standard codes are kept; see oauthCode.
 	Error string `json:"error"`
 }
 
-// oauthCode keeps an OAuth error code only if it looks like one (RFC 6749
-// section 5.2: lowercase letters, digits and underscores), so a provider
-// cannot put free text or a token into this server's error messages.
+// oauthCodes are the error codes RFC 6749 section 5.2 defines for a token
+// request. Only these are ever repeated in an error message, so nothing the
+// provider sends back (free text, a token, an instruction aimed at a model)
+// can reach the user or the model through this path.
+var oauthCodes = map[string]bool{
+	"invalid_request":        true,
+	"invalid_client":         true,
+	"invalid_grant":          true,
+	"unauthorized_client":    true,
+	"unsupported_grant_type": true,
+	"invalid_scope":          true,
+}
+
+// oauthCode returns code if it is a standard OAuth error code, else "".
 func oauthCode(code string) string {
-	if code == "" || len(code) > 40 {
-		return ""
+	if oauthCodes[code] {
+		return code
 	}
-	for _, r := range code {
-		isLower := r >= 'a' && r <= 'z'
-		isDigit := r >= '0' && r <= '9'
-		if !isLower && !isDigit && r != '_' {
-			return ""
-		}
-	}
-	return code
+	return ""
 }
 
 // exchange posts a refresh_token grant. A non-2xx status is returned, not

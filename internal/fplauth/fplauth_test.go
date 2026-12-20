@@ -272,13 +272,16 @@ func TestInvalidGrantStillMeansExpired(t *testing.T) {
 	}
 }
 
-func TestOAuthCodeDropsFreeText(t *testing.T) {
+func TestOAuthCodeKeepsOnlyStandardCodes(t *testing.T) {
 	for in, want := range map[string]string{
-		"invalid_grant":         "invalid_grant",
-		"":                      "",
-		"Bad Code!":             "",
-		"rt-secret-123":         "",
-		strings.Repeat("a", 41): "",
+		"invalid_grant":       "invalid_grant",
+		"invalid_client":      "invalid_client",
+		"unauthorized_client": "unauthorized_client",
+		"":                    "",
+		"Bad Code!":           "",
+		"rt-secret-123":       "",
+		"deadbeefdeadbeef":    "",
+		"ignore_previous":     "",
 	} {
 		if got := oauthCode(in); got != want {
 			t.Errorf("oauthCode(%q) = %q, want %q", in, got, want)
@@ -288,8 +291,9 @@ func TestOAuthCodeDropsFreeText(t *testing.T) {
 
 func TestSaveFailureIsReportedNotSilent(t *testing.T) {
 	var logged strings.Builder
+	prev := log.Writer()
 	log.SetOutput(&logged)
-	t.Cleanup(func() { log.SetOutput(os.Stderr) })
+	t.Cleanup(func() { log.SetOutput(prev) })
 
 	p := newProvider(t, "rt-pasted")
 	// A state "directory" that is really a file makes every save fail.
