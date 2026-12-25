@@ -84,6 +84,7 @@ func fetchAuthed[T any](ctx context.Context, c *Client, path string, ttl time.Du
 	if c.Auth == nil {
 		return zero, fplauth.ErrNotConfigured
 	}
+	lastStatus := 0
 	for attempt := 0; attempt < 2; attempt++ {
 		tok, err := c.Auth.AccessToken(ctx)
 		if err != nil {
@@ -92,12 +93,15 @@ func fetchAuthed[T any](ctx context.Context, c *Client, path string, ttl time.Du
 		out, err := fetchWith[T](ctx, c, path, ttl, http.Header{authHeader: {"Bearer " + tok}})
 		var he *HTTPError
 		if errors.As(err, &he) && (he.StatusCode == http.StatusUnauthorized || he.StatusCode == http.StatusForbidden) {
+			lastStatus = he.StatusCode
 			c.Auth.Invalidate()
 			continue
 		}
 		return out, err
 	}
-	return zero, &fplauth.Error{Msg: fplauth.Expired}
+	// The login service handed out a token and FPL's API refused it twice, so
+	// this is not the refresh token being refused. Say which step failed.
+	return zero, &fplauth.Error{Msg: fmt.Sprintf("FPL's API rejected the login token twice (last HTTP %d), so the saved login is probably signed out. Copy a fresh login with the README's console snippet and paste it into fpl_login (or FPL_MCP_LOGIN). If a new login fails the same way, report it with this message", lastStatus)}
 }
 
 // MyEntry returns the entry (team) ID of the logged-in account.

@@ -27,6 +27,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"log"
 	"net/http"
 	"net/url"
 	"os"
@@ -217,6 +218,12 @@ func (s *Source) refresh(ctx context.Context) error {
 		}
 	}
 	switch {
+	case (status == http.StatusBadRequest || status == http.StatusUnauthorized) && tok.Error != "" && tok.Error != "invalid_grant":
+		// The provider refused the request without saying the refresh token
+		// is dead. Providers differ on which code a dead token gets, so name
+		// both likely causes instead of assuming one.
+		s.accessToken = ""
+		return &Error{Msg: fmt.Sprintf("FPL login service refused the token request (%s). The saved login may be dead, or the authority or client_id in fpl_login may be wrong. Copy a fresh login with the README's console snippet first, and check authority and client_id if a fresh one fails the same way", tok.Error)}
 	case status == http.StatusBadRequest || status == http.StatusUnauthorized:
 		s.accessToken = ""
 		return &Error{Msg: Expired}
@@ -234,7 +241,12 @@ func (s *Source) refresh(ctx context.Context) error {
 	s.expires = s.now().Add(expiresIn)
 	if tok.RefreshToken != "" && tok.RefreshToken != s.refreshToken {
 		s.refreshToken = tok.RefreshToken
-		s.writeState()
+		if err := s.writeState(); err != nil {
+			// The new token works for this process, but a restart will fall
+			// back to the pasted token, which the provider has already
+			// retired. Say so instead of failing later with no explanation.
+			log.Printf("fplauth: could not save the rotated FPL login (%v). It works until this server restarts, then you will need to paste a fresh fpl_login", err)
+		}
 	}
 	return nil
 }
@@ -243,6 +255,30 @@ type tokenResponse struct {
 	AccessToken  string `json:"access_token"`
 	RefreshToken string `json:"refresh_token"`
 	ExpiresIn    int    `json:"expires_in"`
+	// Error is the OAuth error code ("invalid_grant", ...) of a refused
+	// request. Only the standard codes are kept; see oauthCode.
+	Error string `json:"error"`
+}
+
+// oauthCodes are the error codes RFC 6749 section 5.2 defines for a token
+// request. Only these are ever repeated in an error message, so nothing the
+// provider sends back (free text, a token, an instruction aimed at a model)
+// can reach the user or the model through this path.
+var oauthCodes = map[string]bool{
+	"invalid_request":        true,
+	"invalid_client":         true,
+	"invalid_grant":          true,
+	"unauthorized_client":    true,
+	"unsupported_grant_type": true,
+	"invalid_scope":          true,
+}
+
+// oauthCode returns code if it is a standard OAuth error code, else "".
+func oauthCode(code string) string {
+	if oauthCodes[code] {
+		return code
+	}
+	return ""
 }
 
 // exchange posts a refresh_token grant. A non-2xx status is returned, not
@@ -266,8 +302,11 @@ func (s *Source) exchange(ctx context.Context, refreshToken string) (tokenRespon
 	}
 	defer resp.Body.Close()
 	if resp.StatusCode < 200 || resp.StatusCode >= 300 {
-		io.Copy(io.Discard, io.LimitReader(resp.Body, 4<<10))
-		return tokenResponse{}, resp.StatusCode, nil
+		// Read the OAuth error code so a refusal says why. The body is
+		// bounded, and a body that is not JSON just leaves the code empty.
+		var refused tokenResponse
+		_ = json.NewDecoder(io.LimitReader(resp.Body, 4<<10)).Decode(&refused)
+		return tokenResponse{Error: oauthCode(refused.Error)}, resp.StatusCode, nil
 	}
 	var tok tokenResponse
 	if err := json.NewDecoder(io.LimitReader(resp.Body, 1<<20)).Decode(&tok); err != nil {
@@ -336,23 +375,23 @@ func (s *Source) readState() (state, bool) {
 }
 
 // writeState saves the current refresh token atomically, readable only by
-// the user. A failure is ignored: the token still works for this process,
-// and the next start falls back to the pasted token.
-func (s *Source) writeState() {
+// the user. A failure is returned for the caller to report: the token still
+// works for this process, but the next start falls back to the pasted token.
+func (s *Source) writeState() error {
 	if s.stateFile == "" {
-		return
+		return nil
 	}
 	dir := filepath.Dir(s.stateFile)
 	if err := os.MkdirAll(dir, 0o700); err != nil {
-		return
+		return err
 	}
 	b, err := json.Marshal(state{Seed: seedOf(s.login.RefreshToken), RefreshToken: s.refreshToken})
 	if err != nil {
-		return
+		return err
 	}
 	f, err := os.CreateTemp(dir, ".session-*")
 	if err != nil {
-		return
+		return err
 	}
 	tmp := f.Name()
 	// After a successful rename the temp file is gone, so this only cleans
@@ -360,14 +399,14 @@ func (s *Source) writeState() {
 	defer func() { _ = os.Remove(tmp) }()
 	if err := f.Chmod(0o600); err != nil {
 		f.Close()
-		return
+		return err
 	}
 	if _, err := f.Write(b); err != nil {
 		f.Close()
-		return
+		return err
 	}
 	if err := f.Close(); err != nil {
-		return
+		return err
 	}
-	_ = os.Rename(tmp, s.stateFile)
+	return os.Rename(tmp, s.stateFile)
 }

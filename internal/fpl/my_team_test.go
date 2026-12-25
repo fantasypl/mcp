@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"net/http"
+	"strings"
 	"sync/atomic"
 	"testing"
 
@@ -99,8 +100,11 @@ func TestPersistentRejectionSaysLoginExpired(t *testing.T) {
 	c.Auth = &fakeTokens{}
 	_, err := c.MyTeam(context.Background(), 42)
 	var ae *fplauth.Error
-	if !errors.As(err, &ae) || ae.Msg != fplauth.Expired {
-		t.Fatalf("got %v, want the expired-login error", err)
+	if !errors.As(err, &ae) || !strings.Contains(ae.Msg, "HTTP 403") || !strings.Contains(ae.Msg, "login token twice") {
+		t.Fatalf("got %v, want an error naming the HTTP status of the rejected token", err)
+	}
+	if ae.Msg == fplauth.Expired {
+		t.Errorf("the message should say the API rejected the token, not that the refresh token was refused")
 	}
 	if hits != 2 || len(*slept) != 0 {
 		t.Errorf("requests %d, sleeps %d; want 2 and no retry backoff", hits, len(*slept))
