@@ -106,9 +106,17 @@ type HitAnalysis struct {
 	PlayerInExpectedPoints  float64 `json:"player_in_expected_points"`
 	ProjectedGain           float64 `json:"projected_gain"`
 	HitCost                 int     `json:"hit_cost"`
-	NetAfterHit             float64 `json:"net_after_hit"`
-	HitWorthIt              bool    `json:"hit_worth_it"`
-	Confidence              string  `json:"confidence"`
+	// FreeTransfer is true when the manager has a free transfer available, so
+	// no points hit applies and HitCost is 0.
+	FreeTransfer bool `json:"free_transfer,omitempty"`
+	// HitCostBasis says where hit_cost came from, and is set only when a team
+	// ID is given: "fpl_my_team" when the logged-in manager's own transfer
+	// state was read, "assumed_paid_transfer" when it could not be, in which
+	// case a free transfer is not accounted for.
+	HitCostBasis string  `json:"hit_cost_basis,omitempty"`
+	NetAfterHit  float64 `json:"net_after_hit"`
+	HitWorthIt   bool    `json:"hit_worth_it"`
+	Confidence   string  `json:"confidence"`
 }
 
 // buildProjectionWindow maps each team to its fixtures across the projection
@@ -196,6 +204,12 @@ func buildPlayerSummary(p *fpl.Player, teamName string, fixtures []projectionFix
 // AnalyzeHit projects both players over gameweeksAhead and reports whether the
 // transfer justifies its cost. gameweeksAhead defaults to 5.
 func (e *Engine) AnalyzeHit(ctx context.Context, playerOutID, playerInID, gameweeksAhead int) (*HitResult, error) {
+	return e.analyzeHit(ctx, playerOutID, playerInID, gameweeksAhead, hitCost)
+}
+
+// analyzeHit is AnalyzeHit with the points cost of the transfer passed in:
+// hitCost (-4) for a paid transfer, 0 when the manager has a free one.
+func (e *Engine) analyzeHit(ctx context.Context, playerOutID, playerInID, gameweeksAhead, cost int) (*HitResult, error) {
 	if gameweeksAhead <= 0 {
 		gameweeksAhead = xpHorizonGWs
 	}
@@ -234,10 +248,15 @@ func (e *Engine) AnalyzeHit(ctx context.Context, playerOutID, playerInID, gamewe
 	inExpected := projectExpectedPoints(playerIn, inFixtures)
 
 	netGain := Round(inExpected-outExpected, 2)
-	netAfterHit := Round(netGain+hitCost, 2)
+	netAfterHit := Round(netGain+float64(cost), 2)
 	worthIt := netAfterHit > 0
 
-	confidence, verdict := hitVerdict(playerOut, playerIn, netGain, netAfterHit, gameweeksAhead, worthIt)
+	var confidence, verdict string
+	if cost == 0 {
+		confidence, verdict = freeTransferVerdict(playerOut, playerIn, netGain, gameweeksAhead, worthIt)
+	} else {
+		confidence, verdict = hitVerdict(playerOut, playerIn, netGain, netAfterHit, gameweeksAhead, worthIt)
+	}
 
 	return &HitResult{
 		Gameweek:           nextGW,
@@ -248,7 +267,8 @@ func (e *Engine) AnalyzeHit(ctx context.Context, playerOutID, playerInID, gamewe
 			PlayerOutExpectedPoints: outExpected,
 			PlayerInExpectedPoints:  inExpected,
 			ProjectedGain:           netGain,
-			HitCost:                 hitCost,
+			HitCost:                 cost,
+			FreeTransfer:            cost == 0,
 			NetAfterHit:             netAfterHit,
 			HitWorthIt:              worthIt,
 			Confidence:              confidence,
@@ -293,15 +313,83 @@ func hitVerdict(out, in *fpl.Player, netGain, netAfterHit float64, gws int, wort
 		in.WebName, out.WebName, gain, gws, FloatStr(-netAfterHit))
 }
 
+// freeTransferVerdict grades a transfer that costs no points. The bar is only
+// whether the move gains anything, but a free transfer can also be banked for
+// next week, so a tiny gain is not worth spending it on.
+func freeTransferVerdict(out, in *fpl.Player, netGain float64, gws int, worthIt bool) (string, string) {
+	gain := FloatStr(netGain)
+	switch {
+	case netGain >= 4:
+		return "high", fmt.Sprintf(
+			"Use the free transfer. %s is projected to outscore %s by %s points over %d GWs, with no points hit.",
+			in.WebName, out.WebName, gain, gws)
+	case worthIt && netGain >= 1.5:
+		return "medium", fmt.Sprintf(
+			"Reasonable use of the free transfer. %s is projected to outscore %s by %s points over %d GWs. "+
+				"Weigh it against banking the transfer for next week.", in.WebName, out.WebName, gain, gws)
+	case worthIt:
+		return "low", fmt.Sprintf(
+			"Marginal. The projected gain of %s points over %d GWs is small enough that banking the free transfer is a fair alternative.",
+			gain, gws)
+	}
+	return "low", fmt.Sprintf(
+		"Not worth using the free transfer. %s is not projected to outscore %s over %d GWs (%s points). Bank it.",
+		in.WebName, out.WebName, gws, gain)
+}
+
 // AnalyzeHitForTeam is AnalyzeHit plus an affordability check against the
 // manager's bank and the outgoing player's selling price. The projection
 // itself is unchanged. When the team cannot be fetched, or the outgoing
 // player is not in it, the budget block says so instead of failing the call.
+// ownTransfers returns the transfer state from FPL's my-team endpoint when
+// the login belongs to teamID, and nil when there is no login, it is another
+// manager's, or the fetch fails.
+func (e *Engine) ownTransfers(ctx context.Context, teamID int) *fpl.MyTeamTransfers {
+	if e.MyTeamSource == nil {
+		return nil
+	}
+	entry, err := e.MyTeamSource.MyEntry(ctx)
+	if err != nil || entry != teamID {
+		return nil
+	}
+	mt, err := e.MyTeamSource.MyTeam(ctx, entry)
+	if err != nil || mt == nil {
+		return nil
+	}
+	return &mt.Transfers
+}
+
+// Sources of the transfer cost in HitAnalysis.HitCostBasis.
+const (
+	hitCostFromMyTeam = "fpl_my_team"
+	hitCostAssumed    = "assumed_paid_transfer"
+)
+
+// transferCost returns the points the move being analysed would cost, and
+// where that came from. It is 0 only when the logged-in manager owns teamID
+// and FPL's my-team endpoint shows a free transfer still unused (or an
+// unlimited chip). Public data cannot see transfers made since the last
+// deadline, and the free-transfer count it yields is only an estimate that is
+// never below 1, so for any other team the paid cost is assumed.
+func (e *Engine) transferCost(ctx context.Context, teamID int) (int, string) {
+	mt := e.ownTransfers(ctx, teamID)
+	if mt == nil {
+		return hitCost, hitCostAssumed
+	}
+	t := myTeamTransferState(*mt)
+	if t.Unlimited || t.Made < *t.FreeTransfers {
+		return 0, hitCostFromMyTeam
+	}
+	return hitCost, hitCostFromMyTeam
+}
+
 func (e *Engine) AnalyzeHitForTeam(ctx context.Context, teamID, playerOutID, playerInID, gameweeksAhead int) (*HitResult, error) {
-	res, err := e.AnalyzeHit(ctx, playerOutID, playerInID, gameweeksAhead)
+	cost, basis := e.transferCost(ctx, teamID)
+	res, err := e.analyzeHit(ctx, playerOutID, playerInID, gameweeksAhead, cost)
 	if err != nil || res.Error != "" {
 		return res, err
 	}
+	res.Analysis.HitCostBasis = basis
 	bootstrap, err := e.client.Bootstrap(ctx)
 	if err != nil {
 		return nil, err
