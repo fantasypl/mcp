@@ -23,6 +23,47 @@ type MyTeamSource interface {
 // logged-in my-team endpoint rather than computed from public data.
 const PurchaseFromMyTeam = "fpl_my_team"
 
+// squadSize is the number of players in an FPL squad.
+const squadSize = 15
+
+// ownMyTeam returns the logged-in manager's team when the login belongs to
+// teamID. When it cannot, it returns nil and a short reason a caller can show:
+// no login, another manager's login, a failed fetch, or a squad that is not a
+// full 15. Callers keep their public-data path, but can say why.
+func (e *Engine) ownMyTeam(ctx context.Context, teamID int) (*fpl.MyTeam, string) {
+	if e.MyTeamSource == nil {
+		return nil, "no fpl_login is configured"
+	}
+	entry, err := e.MyTeamSource.MyEntry(ctx)
+	if err != nil {
+		return nil, fmt.Sprintf("the saved login could not be used (%v)", err)
+	}
+	if entry != teamID {
+		return nil, "the login belongs to a different team"
+	}
+	mt, err := e.MyTeamSource.MyTeam(ctx, entry)
+	if err != nil {
+		return nil, fmt.Sprintf("my_team could not be fetched (%v)", err)
+	}
+	if mt == nil || len(mt.Picks) != squadSize {
+		return nil, "my_team did not return a full squad"
+	}
+	return mt, ""
+}
+
+// picksFromMyTeam converts my-team's squad to the public picks shape, so code
+// that reads picks can use the squad with pending transfers applied.
+func picksFromMyTeam(mt *fpl.MyTeam) *fpl.TeamPicks {
+	out := &fpl.TeamPicks{Picks: make([]fpl.Pick, 0, len(mt.Picks))}
+	for _, pk := range mt.Picks {
+		out.Picks = append(out.Picks, fpl.Pick{
+			Element: pk.Element, Position: pk.Position, Multiplier: pk.Multiplier,
+			IsCaptain: pk.IsCaptain, IsViceCaptain: pk.IsViceCaptain,
+		})
+	}
+	return out
+}
+
 // myTeamPrices returns FPL's own purchase and selling prices for the squad
 // when the login belongs to teamID, keyed by player ID. It returns nil when
 // there is no login, the login is another manager's, or the fetch fails:

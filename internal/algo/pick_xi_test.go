@@ -2,6 +2,7 @@ package algo
 
 import (
 	"context"
+	"errors"
 	"slices"
 	"strings"
 	"testing"
@@ -209,5 +210,92 @@ func TestPickXIUnknownTeam(t *testing.T) {
 	}
 	if r, ok := got.(*PickXIError); !ok || !strings.Contains(r.Error, "4242") {
 		t.Errorf("got %#v, want a PickXIError naming the team", got)
+	}
+}
+
+// Issue #77: before the deadline the target gameweek's picks do not exist, so
+// pick_xi falls back to the last deadline's picks. A transfer the manager has
+// already made must still show up when the login belongs to that manager.
+func TestPickXIAppliesPendingTransfersForOwnTeam(t *testing.T) {
+	e := pickXIEngine(t)
+	nextGW := 2 // the fixture only has picks for gameweek 1, so this one falls back
+
+	// Swap the bench goalkeeper for a goalkeeper outside the squad.
+	inSquad := map[int]bool{}
+	mt := squad1MyTeam(t, e)
+	for _, pk := range mt.Picks {
+		inSquad[pk.Element] = true
+	}
+	var newGK int
+	for _, p := range e.client.(*StubClient).bootstrap.Elements {
+		if p.ElementType == 1 && !inSquad[p.ID] {
+			newGK = p.ID
+			break
+		}
+	}
+	if newGK == 0 {
+		t.Fatal("no spare goalkeeper in the fixture")
+	}
+	for i := range mt.Picks {
+		if mt.Picks[i].Element == forsterID {
+			mt.Picks[i].Element = newGK
+		}
+	}
+	e.MyTeamSource = &fakeMyTeam{entry: syntheticTeamID, team: mt}
+
+	got, err := e.PickXI(context.Background(), syntheticTeamID, &nextGW)
+	if err != nil {
+		t.Fatal(err)
+	}
+	res := got.(*PickXIResult)
+	if res.PendingTransfersApplied == nil || !*res.PendingTransfersApplied {
+		t.Fatalf("pending_transfers_applied = %v, want true", res.PendingTransfersApplied)
+	}
+	ids := map[int]bool{}
+	for _, p := range append(slices.Clone(res.StartingXI), res.Bench...) {
+		ids[p.ID] = true
+	}
+	if !ids[newGK] || ids[forsterID] {
+		t.Errorf("squad has new goalkeeper %d = %v and sold goalkeeper %d = %v; want true and false", newGK, ids[newGK], forsterID, ids[forsterID])
+	}
+}
+
+// Without a usable login the public picks are used, and the note says which
+// of the possible reasons applies, so an expired login is not reported as a
+// missing one.
+func TestPickXIWithoutUsableLoginSaysWhy(t *testing.T) {
+	cases := []struct {
+		name    string
+		src     func(t *testing.T, e *Engine) MyTeamSource
+		wantWhy string
+	}{
+		{"no login", func(*testing.T, *Engine) MyTeamSource { return nil }, "no fpl_login is configured"},
+		{"other manager", func(*testing.T, *Engine) MyTeamSource { return &fakeMyTeam{entry: syntheticTeamID + 1} }, "different team"},
+		{"login failure", func(*testing.T, *Engine) MyTeamSource {
+			return &fakeMyTeam{entry: syntheticTeamID, err: errors.New("FPL login was refused")}
+		}, "could not be used (FPL login was refused)"},
+		{"short squad", func(t *testing.T, e *Engine) MyTeamSource {
+			mt := squad1MyTeam(t, e)
+			mt.Picks = mt.Picks[:14]
+			return &fakeMyTeam{entry: syntheticTeamID, team: mt}
+		}, "full squad"},
+	}
+	for _, tc := range cases {
+		t.Run(tc.name, func(t *testing.T) {
+			e := pickXIEngine(t)
+			nextGW := 2
+			e.MyTeamSource = tc.src(t, e)
+			got, err := e.PickXI(context.Background(), syntheticTeamID, &nextGW)
+			if err != nil {
+				t.Fatal(err)
+			}
+			res := got.(*PickXIResult)
+			if res.PendingTransfersApplied == nil || *res.PendingTransfersApplied {
+				t.Errorf("pending_transfers_applied = %v, want false", res.PendingTransfersApplied)
+			}
+			if !strings.Contains(res.Note, "transfers made since") || !strings.Contains(res.Note, tc.wantWhy) {
+				t.Errorf("note = %q, want it to say transfers are missing and contain %q", res.Note, tc.wantWhy)
+			}
+		})
 	}
 }
