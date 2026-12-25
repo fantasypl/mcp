@@ -4,9 +4,26 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+## [0.5.0] - 2026-12-25
+
+Fixes from a live 2026-27 gameweek-planning session, filed as [#77](https://github.com/fantasypl/mcp/issues/77) to [#81](https://github.com/fantasypl/mcp/issues/81) and fixed in [#82](https://github.com/fantasypl/mcp/pull/82) to [#86](https://github.com/fantasypl/mcp/pull/86). New fields are additive.
+
 ### Added
 
-- `my_team` and `fpl_manager_hub` return `server_version`, the build's version (for example `v0.4.0`), so a stale install can be spotted from any result. A local build that is not stamped reports `dev`. ([#81](https://github.com/fantasypl/mcp/issues/81))
+- `my_team` and `fpl_manager_hub` return `server_version`, the build's version (for example `v0.5.0`), so a stale install can be spotted from any result. A local build that is not stamped reports `dev`. ([#81](https://github.com/fantasypl/mcp/issues/81))
+- `pick_xi` `pending_transfers_applied` and `note`, set only when the target gameweek has no picks yet and the squad comes from an earlier gameweek. ([#77](https://github.com/fantasypl/mcp/issues/77))
+- `is_hit_worth_it` `free_transfer` and `hit_cost_basis` (`fpl_my_team` or `assumed_paid_transfer`), set when a team ID is given. ([#78](https://github.com/fantasypl/mcp/issues/78))
+
+### Changed
+
+- `pick_xi` for the logged-in manager's own team reads the squad from `my_team`, which has pending transfers applied, instead of the last deadline's public picks. For any other team the note says transfers made since then are not seen, and why `my_team` could not be used. It is not applied when the caller asks for a gameweek that has already started. ([#77](https://github.com/fantasypl/mcp/issues/77))
+- `is_hit_worth_it` with a team ID charges 0 when the logged-in manager's own `my_team` state shows a free transfer left (`made < limit`) or an unlimited chip, with a verdict written for a free move. For any other team the 4-point hit is kept and `hit_cost_basis` says it was assumed. Without a team ID nothing changes. ([#78](https://github.com/fantasypl/mcp/issues/78))
+- A refused login says why. A token request refused with an OAuth code other than `invalid_grant` names the code (only the six standard RFC 6749 codes are ever repeated) and both likely causes. When FPL's API rejects the login token twice, the error names the last HTTP status instead of saying the refresh token was refused. ([#79](https://github.com/fantasypl/mcp/issues/79))
+
+### Fixed
+
+- Failed tool calls no longer tell you to check the team ID when FPL was at fault. Only a 404 blames the ID; other HTTP errors name their status, and timeouts and cancellations say so. This covers `manager_history`, `transfer_history`, `squad_scout`, `chip_strategy`, `transfer_suggestions`, `optimal_transfers`, the club-limit comparison and `pick_xi`, and a 400 no longer counts as a wrong ID. ([#80](https://github.com/fantasypl/mcp/issues/80))
+- A failed save of the rotated FPL refresh token is logged to stderr instead of ignored. Without it, a restart fell back to a token the provider had already retired, which looked like an unexplained expiry. ([#79](https://github.com/fantasypl/mcp/issues/79))
 
 ## [0.4.0] - 2026-12-01
 
