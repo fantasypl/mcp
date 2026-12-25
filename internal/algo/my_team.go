@@ -133,9 +133,11 @@ func (e *Engine) overlayMyTeamPrices(ctx context.Context, teamID int, squad []*f
 // MyTeamResult is my_team's response: the logged-in manager's squad as it
 // stands in the FPL app, before the deadline locks it in.
 type MyTeamResult struct {
-	TeamID      int    `json:"team_id"`
-	ForGameweek int    `json:"for_gameweek"`
-	Note        string `json:"note"`
+	// ServerVersion is the build that produced this result; see Engine.Version.
+	ServerVersion string `json:"server_version,omitempty"`
+	TeamID        int    `json:"team_id"`
+	ForGameweek   int    `json:"for_gameweek"`
+	Note          string `json:"note"`
 
 	NumPicks int          `json:"num_picks"`
 	Squad    []MyTeamPick `json:"squad"`
@@ -258,6 +260,7 @@ func (e *Engine) MyTeam(ctx context.Context) (any, error) {
 	slices.SortFunc(picks, func(a, b fpl.MyTeamPick) int { return a.Position - b.Position })
 
 	res := &MyTeamResult{
+		ServerVersion:    e.Version,
 		TeamID:           entry,
 		ForGameweek:      bootstrap.NextGameweek(),
 		Note:             myTeamNote,

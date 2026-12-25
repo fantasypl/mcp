@@ -4,6 +4,10 @@ All notable changes to this project are documented here.
 
 ## [Unreleased]
 
+### Added
+
+- `my_team` and `fpl_manager_hub` return `server_version`, the build's version (for example `v0.4.0`), so a stale install can be spotted from any result. A local build that is not stamped reports `dev`. ([#81](https://github.com/fantasypl/mcp/issues/81))
+
 ## [0.4.0] - 2026-12-01
 
 Fixes and requests from a live 2026-27 session (tool bugs 1-15 and 19-22, requests 16-18, [#75](https://github.com/fantasypl/mcp/pull/75)). New fields are additive. The fields deprecated in v0.3.0 are removed (see Removed), and `transfer_suggestions`' `fixture.opponent` changes type (see Changed).

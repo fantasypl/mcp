@@ -134,6 +134,11 @@ type Engine struct {
 	// in (FPL_MCP_LEAGUES). Empty unless set. With them, team-scoped tools
 	// add how the caller's rivals own each player; see LeagueField.
 	Leagues []LeagueRef
+
+	// Version is the server build's version, set by cmd/fpl-mcp. Tools that
+	// report on a manager's team echo it as server_version, so a result can
+	// be traced to the build that produced it. Empty in tests and library use.
+	Version string
 }
 
 // intelFetcher is the subset of *DGWIntelFetcher chip strategy needs — an

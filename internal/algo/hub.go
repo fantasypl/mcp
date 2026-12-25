@@ -17,8 +17,10 @@ import (
 // coherent picture instead of six separate calls that could observe
 // different cache states.
 type ManagerHubResult struct {
-	TeamID   int `json:"team_id"`
-	Gameweek int `json:"gameweek"`
+	// ServerVersion is the build that produced this result; see Engine.Version.
+	ServerVersion string `json:"server_version,omitempty"`
+	TeamID        int    `json:"team_id"`
+	Gameweek      int    `json:"gameweek"`
 	// CurrentGameweek is FPL's current gameweek (the latest to have
 	// started); PlanningGameweek is the one this advice is for, the next
 	// deadline. The older Gameweek field is kept for compatibility: here it is the current gameweek.
@@ -511,7 +513,8 @@ func (e *Engine) ManagerHub(ctx context.Context, teamID int, gameweeksAhead int)
 	}
 
 	return &ManagerHubResult{
-		Leagues: e.hubLeagues(ctx, field, bootstrap, squad, choice), LeagueOwnershipBasis: field.Basis(),
+		ServerVersion: e.Version,
+		Leagues:       e.hubLeagues(ctx, field, bootstrap, squad, choice), LeagueOwnershipBasis: field.Basis(),
 		TeamID: teamID, Gameweek: currentGW, CurrentGameweek: currentGW, PlanningGameweek: nextGW, PreppingFor: fmt.Sprintf("GW%d", nextGW), GameweekStatus: fpl.StatusAt(bootstrap, e.Now()),
 		ManagerStatus: mgrStatus, SquadValue: squadValue, Bank: bank, TotalBudget: totalBudget,
 		SquadSellingValue: squadSellingValue, BudgetNote: budgetNote,
