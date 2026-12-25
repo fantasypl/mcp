@@ -194,7 +194,7 @@ func (e *Engine) ComparePlayersForTeam(ctx context.Context, names []string, game
 		// Before the deadline the next gameweek's picks do not exist yet.
 		picks, err = e.client.TeamPicks(ctx, *teamID, bootstrap.CurrentGameweek())
 		if err != nil {
-			return compareError(fmt.Sprintf("Could not fetch picks for team %d. Check the team ID is correct.", *teamID)), nil
+			return compareError(couldNotFetch("picks", *teamID, err)), nil
 		}
 	}
 

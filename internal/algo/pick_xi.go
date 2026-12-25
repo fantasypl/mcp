@@ -165,7 +165,7 @@ func (e *Engine) PickXI(ctx context.Context, teamID int, gw *int) (any, error) {
 		squadGW = bootstrap.CurrentGameweek()
 		picks, err = e.client.TeamPicks(ctx, teamID, squadGW)
 		if err != nil {
-			return &PickXIError{Error: fmt.Sprintf("Could not fetch picks for team %d. Check the team ID is correct.", teamID)}, nil
+			return &PickXIError{Error: couldNotFetch("picks", teamID, err)}, nil
 		}
 	}
 

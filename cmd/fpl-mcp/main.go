@@ -189,7 +189,7 @@ func call(fn func() (any, error), message string) any {
 	out, err := fn()
 	if err != nil {
 		log.Printf("%s: %v", message, err)
-		return errResult(message)
+		return errResult(describeFailure(message, err))
 	}
 	return out
 }
